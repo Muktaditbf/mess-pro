@@ -1,0 +1,63 @@
+"use client";
+
+import {
+  Banknote,
+  Plus,
+  ReceiptText,
+  ShoppingBasket,
+  UserPlus,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { ResponsiveSheet } from "@/components/responsive-sheet";
+import { Link } from "@/i18n/navigation";
+
+const actions = [
+  { key: "bazar", icon: ShoppingBasket },
+  { key: "deposit", icon: Banknote },
+  { key: "bill", icon: ReceiptText },
+  { key: "guest", icon: UserPlus },
+] as const;
+
+/** The dock's + button: a short menu of things to add, each opening its form. */
+export function AddSheet() {
+  const t = useTranslations("add");
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t("title")}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="flex size-14 items-center justify-center rounded-full bg-turmeric text-on-turmeric shadow-raised transition-transform duration-[120ms] ease-settle active:scale-95 motion-reduce:transition-none lg:size-11"
+      >
+        <Plus className="size-6" strokeWidth={2.25} aria-hidden />
+      </button>
+      <ResponsiveSheet open={open} onOpenChange={setOpen} title={t("title")}>
+        <ul className="-mx-3">
+          {actions.map(({ key, icon: Icon }) => (
+            <li key={key}>
+              <Link
+                href={`/add/${key}`}
+                onClick={() => setOpen(false)}
+                className="flex min-h-16 w-full items-center gap-4 rounded-block px-3 text-left transition-colors hover:bg-accent"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-paper text-ink">
+                  <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-[16px] font-medium">{t(key)}</span>
+                  <span className="text-[13px] text-ink-muted">
+                    {t(`${key}Hint`)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </ResponsiveSheet>
+    </>
+  );
+}

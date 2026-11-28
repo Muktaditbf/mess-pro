@@ -1,0 +1,19 @@
+name: Idea or feature
+description: Something that would make your mess easier to run
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's hard today?
+      description: Describe the situation in your mess, not the solution yet.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: input
+    id: size
+    attributes:
+      label: How many people are in your mess / dorm?

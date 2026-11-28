@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work or a number looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please never paste real people's names, phone numbers or money records. Use made-up ones."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: "1. Open Today\n2. Tap tomorrow's dinner\n3. ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options: [Android phone, iPhone, Laptop / desktop, Other]
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      options: [বাংলা, English]
+  - type: textarea
+    id: screens
+    attributes:
+      label: Screenshot (optional)
+      description: Hide or blur real names and amounts first.

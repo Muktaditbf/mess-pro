@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tokens: design-system/mess-pro/MASTER.md. Components use these names, never raw colors. */
+:root {
+  --paper: oklch(0.977 0.005 275); /* #F6F7FB */
+  --surface: oklch(1 0 0); /* #FFFFFF */
+  --ink: oklch(0.304 0.087 270.7); /* #1F2A5A */
+  --ink-muted: oklch(0.503 0.057 274.2); /* #5A6285 */
+  --line: oklch(0.926 0.014 272.7); /* #E3E6F0 */
+  --turmeric: oklch(0.763 0.155 77.3); /* #E8A317, fill only */
+  --sun: oklch(0.6 0.13 70); /* #B67C0C: sun icon on light surfaces (3.3:1) */
+  --moon: oklch(0.38 0.12 275); /* #2E3A86: moon icon */
+  --on-turmeric: oklch(0.304 0.087 270.7);
+  --night: oklch(0.338 0.107 272.5); /* #26306E */
+  --on-night: oklch(1 0 0);
+  --leaf: oklch(0.531 0.11 159.6); /* #1E7F55 */
+  --chili: oklch(0.544 0.178 28.6); /* #C2362C */
+  --margin-red: oklch(0.666 0.148 21.9 / 0.5);
+  --shadow-raised:
+    0 1px 2px oklch(0.304 0.087 270.7 / 0.06),
+    0 8px 24px oklch(0.304 0.087 270.7 / 0.08);
+
+  /* shadcn/ui variables mapped onto our tokens */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--night);
+  --primary-foreground: var(--on-night);
+  --secondary: var(--paper);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper);
+  --muted-foreground: var(--ink-muted);
+  --accent: oklch(0.304 0.087 270.7 / 0.06);
+  --accent-foreground: var(--ink);
+  --destructive: var(--chili);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--night);
+  --radius: 0.875rem; /* 14px: buttons and inputs */
+}
+
+.dark {
+  --paper: oklch(0.201 0.044 275.8); /* #11142A */
+  --surface: oklch(0.248 0.055 275.7); /* #1A1E3B */
+  --ink: oklch(0.957 0.014 277.1); /* #EEF0FA */
+  --ink-muted: oklch(0.744 0.048 277.1); /* #A4AACB */
+  --line: oklch(0.326 0.071 276.3); /* #2B3058 */
+  --turmeric: oklch(0.805 0.148 80.8); /* #F0B43A */
+  --sun: oklch(0.805 0.148 80.8); /* #F0B43A */
+  --moon: oklch(0.78 0.11 245); /* #7FB6F2 */
+  --on-turmeric: oklch(0.201 0.044 275.8);
+  --night: oklch(0.394 0.129 273.4); /* #323C8A */
+  --on-night: oklch(0.957 0.014 277.1);
+  --leaf: oklch(0.735 0.136 159.3); /* #4CC38A */
+  --chili: oklch(0.688 0.167 27.4); /* #F06B5F */
+  --margin-red: oklch(0.666 0.148 21.9 / 0.35);
+  --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px oklch(0 0 0 / 0.35);
+  --accent: oklch(0.957 0.014 277.1 / 0.08);
+  --ring: oklch(0.805 0.148 80.8);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-turmeric: var(--turmeric);
+  --color-sun: var(--sun);
+  --color-moon: var(--moon);
+  --color-on-turmeric: var(--on-turmeric);
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
+  --color-leaf: var(--leaf);
+  --color-chili: var(--chili);
+  --color-margin-red: var(--margin-red);
+  --shadow-raised: var(--shadow-raised);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-body);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-block: 20px;
+  --radius-sheet: 24px;
+  --radius-tile: 28px;
+
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+    line-height: 1.5;
+  }
+  :lang(bn) body {
+    line-height: 1.6;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+  }
+}
+
+/* The one celebratory moment: the round "হিসাব বন্ধ / Closed" stamp on a closed month's statement. */
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-24deg);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1) rotate(-12deg);
+  }
+}
+.stamp {
+  opacity: 0.9;
+  transform: rotate(-12deg);
+  animation: stamp-in 420ms var(--ease-settle) 200ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: none;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
