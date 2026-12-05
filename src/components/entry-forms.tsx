@@ -101,10 +101,13 @@ function PaidFromField({
   people,
   defaultValue,
   collector = false,
+  hint = false,
 }: {
   people: Person[];
   defaultValue: string | null;
   collector?: boolean;
+  /** Bazar: say that own money becomes a deposit for the shopper. */
+  hint?: boolean;
 }) {
   const uid = useId();
   const t = useTranslations("forms");
@@ -128,6 +131,9 @@ function PaidFromField({
           </option>
         ))}
       </select>
+      {hint && (
+        <p className="mt-1.5 text-[13px] text-ink-muted">{t("ownMoneyHint")}</p>
+      )}
     </div>
   );
 }
@@ -225,6 +231,7 @@ export function BazarForm({
       <PaidFromField
         people={isManager ? people : people.filter((p) => p.id === myMemberId)}
         defaultValue={entry?.paidBy ?? null}
+        hint
       />
       <div>
         <Label htmlFor={`${uid}-receiptPicker`}>{t("receipt")}</Label>

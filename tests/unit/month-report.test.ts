@@ -257,3 +257,67 @@ describe("bills collected separately", () => {
     );
   });
 });
+
+describe("bazar paid from someone's own money", () => {
+  const base: RawMonth = {
+    ...raw,
+    bazar: [],
+    deposits: [],
+    bills: [],
+    billPayments: [],
+    openingBalances: {},
+  };
+  const bazar = (paidBy: string | null) => ({
+    id: "own",
+    date: "2026-11-02",
+    amount: 50000,
+    note: null,
+    paidBy,
+    status: "approved" as const,
+    createdBy: null,
+    receiptPath: null,
+    shopperIds: ["A"],
+  });
+  const deposit = (over: object = {}) => ({
+    id: "d",
+    memberId: "A",
+    date: "2026-11-02",
+    amount: 50000,
+    type: "deposit" as const,
+    method: "cash" as const,
+    trxId: null,
+    note: null,
+    status: "approved" as const,
+    createdBy: null,
+    ...over,
+  });
+
+  it("credits the shopper once (through the linked deposit) and leaves cash in hand alone", () => {
+    const own = buildMonthReport({
+      ...base,
+      bazar: [bazar("A")],
+      deposits: [deposit({ bazarEntryId: "own" })],
+    });
+    // The same money done by hand: a deposit, and the bazar from mess cash.
+    const byHand = buildMonthReport({
+      ...base,
+      bazar: [bazar(null)],
+      deposits: [deposit()],
+    });
+    const none = buildMonthReport(base);
+    expect(own.ledger.members.map((m) => m.balance)).toEqual(
+      byHand.ledger.members.map((m) => m.balance),
+    );
+    expect(own.ledger.cashInHand).toBe(none.ledger.cashInHand);
+    expect(own.ledger.members.find((m) => m.id === "A")!.credits).toBe(50000);
+  });
+
+  it("a waiting linked deposit isn't a second thing to approve", () => {
+    const report = buildMonthReport({
+      ...base,
+      bazar: [{ ...bazar("A"), status: "pending" }],
+      deposits: [deposit({ bazarEntryId: "own", status: "pending" })],
+    });
+    expect(report.pendingCount).toBe(1);
+  });
+});

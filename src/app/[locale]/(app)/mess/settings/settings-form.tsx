@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { X } from "lucide-react";
-import { useActionState, useTransition } from "react";
+import { useActionState, useEffect, useTransition } from "react";
 import { toast } from "sonner";
 import { addCategory, deleteCategory } from "@/actions/money";
 import { connectSheet, disconnectSheet } from "@/actions/sheets";
@@ -10,7 +10,7 @@ import { formatWhen } from "@/lib/format";
 import { useNow } from "@/lib/use-now";
 import { FieldError, useActionToast } from "@/components/action-feedback";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateSettings } from "../actions";
@@ -219,7 +219,6 @@ export function GoogleSheetSettings({
   syncedAt,
   now: serverNow,
   editsDraftId,
-  check,
 }: {
   serviceEmail: string | null;
   sheetId: string | null;
@@ -228,8 +227,6 @@ export function GoogleSheetSettings({
   editsDraftId: string | null;
   syncedAt: string | null;
   now: string;
-  /** The sheet's own formula results that differ from the app's, one per line (null: they match). */
-  check: string | null;
 }) {
   const t = useTranslations("settings");
   const now = useNow(serverNow);
@@ -237,7 +234,14 @@ export function GoogleSheetSettings({
   const locale = useLocale();
   const [state, action, connecting] = useActionState(safeConnectSheet, null);
   const [removing, start] = useTransition();
-  useActionToast(state, t("connectedToast"));
+  const router = useRouter();
+  const review = state?.ok ? state.review : undefined;
+  useActionToast(state, review ? t("reviewToast") : t("connectedToast"));
+  // A sheet that already has numbers: look at them first (nothing is connected or written until then).
+  useEffect(() => {
+    if (review)
+      router.push({ pathname: "/mess/import", query: { draft: review } });
+  }, [review, router]);
 
   const copy = async () => {
     if (!serviceEmail) return;
@@ -263,6 +267,7 @@ export function GoogleSheetSettings({
       <h2 id="sheet-heading" className="font-heading text-[20px] font-semibold">
         {t("sheetTitle")}
       </h2>
+      <p className="text-[15px] text-ink-muted">{t("sheetOptional")}</p>
       <p className="text-[15px] text-ink-muted">{t("sheetHint")}</p>
       {!serviceEmail ? (
         <p className="text-[15px]">{t("notConfigured")}</p>
@@ -280,19 +285,6 @@ export function GoogleSheetSettings({
                 : t("notSynced")}
             </span>
           </p>
-          {check && (
-            <div
-              role="status"
-              className="rounded-block border-2 border-turmeric p-4 text-[15px]"
-            >
-              <p className="font-semibold">{t("checkDiffers")}</p>
-              <ul className="mt-2 list-disc pl-5 text-ink-muted">
-                {check.split("\n").map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
           {editsDraftId && (
             <Link
               href={{

@@ -482,6 +482,118 @@ describe("chosen meals, future dates, removing members", () => {
     expect(deposit.error).toBeNull();
   });
 
+  describe("bazar paid from own money", () => {
+    const linked = async (bazarId: string) =>
+      (
+        await admin
+          .from("deposits")
+          .select("member_id, amount_poisha, date, status, type, note")
+          .eq("bazar_entry_id", bazarId)
+      ).data ?? [];
+
+    it("becomes a deposit for the shopper, follows edits, and goes with the bazar", async () => {
+      const day = dhakaToday();
+      const { data: entry } = await manager.client
+        .from("bazar_entries")
+        .insert({
+          mess_id: mess,
+          date: day,
+          amount_poisha: 26500,
+          note: "chicken",
+          paid_by_member_id: rows.payer,
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      expect(await linked(entry!.id)).toEqual([
+        {
+          member_id: rows.payer,
+          amount_poisha: 26500,
+          date: day,
+          status: "approved",
+          type: "deposit",
+          note: "Bazar paid from own money",
+        },
+      ]);
+
+      await manager.client
+        .from("bazar_entries")
+        .update({ amount_poisha: 30000 })
+        .eq("id", entry!.id)
+        .throwOnError();
+      expect((await linked(entry!.id))[0].amount_poisha).toBe(30000);
+
+      // Nobody changes the deposit directly: change the bazar instead.
+      const dep = await admin
+        .from("deposits")
+        .select("id")
+        .eq("bazar_entry_id", entry!.id)
+        .single();
+      const edit = await manager.client
+        .from("deposits")
+        .update({ amount_poisha: 1 })
+        .eq("id", dep.data!.id);
+      expect(edit.error?.message).toBe("linked_to_bazar");
+      const del = await manager.client
+        .from("deposits")
+        .delete()
+        .eq("id", dep.data!.id);
+      expect(del.error?.message).toBe("linked_to_bazar");
+
+      // Switching it to mess cash removes the deposit; switching back brings it back.
+      await manager.client
+        .from("bazar_entries")
+        .update({ paid_by_member_id: null })
+        .eq("id", entry!.id)
+        .throwOnError();
+      expect(await linked(entry!.id)).toEqual([]);
+      await manager.client
+        .from("bazar_entries")
+        .update({ paid_by_member_id: rows.payer })
+        .eq("id", entry!.id)
+        .throwOnError();
+      expect(await linked(entry!.id)).toHaveLength(1);
+
+      await manager.client
+        .from("bazar_entries")
+        .delete()
+        .eq("id", entry!.id)
+        .throwOnError();
+      const { count } = await admin
+        .from("deposits")
+        .select("id", { count: "exact", head: true })
+        .eq("bazar_entry_id", entry!.id);
+      expect(count).toBe(0);
+    });
+
+    it("a member's own-money bazar waits, and its deposit is approved or refused together with it", async () => {
+      const { data: entry } = await payer.client
+        .from("bazar_entries")
+        .insert({
+          mess_id: mess,
+          date: dhakaToday(),
+          amount_poisha: 8000,
+          paid_by_member_id: rows.payer,
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      expect((await linked(entry!.id))[0].status).toBe("pending");
+      await manager.client
+        .from("bazar_entries")
+        .update({ status: "approved" })
+        .eq("id", entry!.id)
+        .throwOnError();
+      expect((await linked(entry!.id))[0].status).toBe("approved");
+      await manager.client
+        .from("bazar_entries")
+        .update({ status: "rejected" })
+        .eq("id", entry!.id)
+        .throwOnError();
+      expect((await linked(entry!.id))[0].status).toBe("rejected");
+    });
+  });
+
   it("removes a member with no history completely, and ends one with history", async () => {
     const { data: fresh } = await manager.client
       .from("mess_members")

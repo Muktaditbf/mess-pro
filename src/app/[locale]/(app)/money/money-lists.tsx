@@ -91,14 +91,17 @@ export function Approvals({
       title: b.note || t("bazar"),
       who: names[b.paidBy ?? ""],
     })),
-    ...deposits.map((d) => ({
-      kind: "deposit" as const,
-      id: d.id,
-      amount: d.amount,
-      date: d.date,
-      title: `${tf("deposit")}: ${names[d.memberId] ?? ""}`,
-      who: d.trxId ? `TrxID ${d.trxId}` : tf(d.method),
-    })),
+    // A deposit that comes from a bazar is approved together with that bazar, so it isn't listed twice.
+    ...deposits
+      .filter((d) => !d.bazarEntryId)
+      .map((d) => ({
+        kind: "deposit" as const,
+        id: d.id,
+        amount: d.amount,
+        date: d.date,
+        title: `${tf("deposit")}: ${names[d.memberId] ?? ""}`,
+        who: d.trxId ? `TrxID ${d.trxId}` : tf(d.method),
+      })),
   ];
   if (items.length === 0) return null;
 
@@ -402,10 +405,15 @@ export function MoneyLists({
                           {t("refund")}
                         </span>
                       )}
+                      {d.bazarEntryId && (
+                        <span className="rounded-full bg-accent px-2 py-0.5 text-[12px] font-medium">
+                          {t("fromBazar")}
+                        </span>
+                      )}
                       <StatusBadge status={d.status} />
                     </>
                   }
-                  editable={canEdit(d.createdBy, d.status)}
+                  editable={!d.bazarEntryId && canEdit(d.createdBy, d.status)}
                   onEdit={() => setEditing({ kind: "deposit", entry: d })}
                 />
               ))}

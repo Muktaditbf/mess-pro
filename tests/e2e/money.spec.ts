@@ -19,7 +19,7 @@ test("bazar, deposit and bill: members submit, managers approve, totals update",
   await member.getByLabel("Amount (৳)").fill("১২৫০");
   await member.getByLabel("What was bought").fill("Rice and oil");
   await member
-    .getByLabel("Paid from")
+    .getByLabel("Whose money was used?")
     .selectOption({ label: "Karim Hossain's own money" });
   await member
     .locator('input[type="file"]')
@@ -52,6 +52,8 @@ test("bazar, deposit and bill: members submit, managers approve, totals update",
   const approvals = manager.getByRole("region", {
     name: "Waiting for approval",
   });
+  // Two things to approve: the bazar and the deposit. The bazar's own-money deposit isn't a third.
+  await expect(approvals.getByRole("listitem")).toHaveCount(2);
   await approvals
     .getByRole("button", { name: "Approve: Rice and oil" })
     .click();
@@ -59,6 +61,9 @@ test("bazar, deposit and bill: members submit, managers approve, totals update",
   await approvals.getByRole("button", { name: /^Approve: Deposit/ }).click();
   await expect(approvals).toHaveCount(0);
   await expect(manager.getByText("৳1,250").first()).toBeVisible();
+  // The own-money bazar became a deposit for Karim, labelled and not editable.
+  await manager.goto("/en/money/deposits");
+  await expect(manager.getByText("From bazar")).toBeVisible();
 
   // Manager adds a recurring rent bill and a refund.
   await manager.goto("/en/add/bill");

@@ -138,6 +138,8 @@ type MonthJson = {
     status: "pending" | "approved" | "rejected";
     created_by: string | null;
     import_key: string | null;
+    /** Set when the deposit was made by a bazar paid from the shopper's own money. */
+    bazar_entry_id: string | null;
   }[];
   opening: { member_id: string; amount_poisha: number }[];
   payments: {
@@ -224,6 +226,7 @@ function toRawMonth(
       status: d.status,
       createdBy: d.created_by,
       importKey: d.import_key,
+      bazarEntryId: d.bazar_entry_id,
     })),
     openingBalances: Object.fromEntries(
       data.opening.map((o) => [o.member_id, o.amount_poisha]),

@@ -96,7 +96,7 @@ async function TodayContent({ locale }: { locale: string }) {
         .throwOnError(),
       supabase
         .from("messes")
-        .select("whatsapp_link, sheet_check")
+        .select("whatsapp_link")
         .eq("id", member.messId)
         .single()
         .throwOnError(),
@@ -182,9 +182,6 @@ async function TodayContent({ locale }: { locale: string }) {
             month: formatMonth(m.year, m.month, locale),
           }),
         })),
-        ...(messRow.sheet_check
-          ? [{ href: "/mess/settings", text: t("attention.sheetCheck") }]
-          : []),
         ...(edits?.edits_draft_id
           ? [
               {

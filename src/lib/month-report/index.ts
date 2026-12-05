@@ -77,6 +77,8 @@ export type RawDeposit = {
   status: "pending" | "approved" | "rejected";
   createdBy: string | null;
   importKey?: string | null;
+  /** The bazar this deposit comes from (paid from the shopper's own money); it changes only with that bazar. */
+  bazarEntryId?: string | null;
 };
 
 export type RawBillPayment = {
@@ -259,7 +261,8 @@ export function buildMonthReport(
       meals: memberMeals[m.id].total,
       openingBalance: raw.openingBalances[m.id] ?? 0,
     })),
-    bazar: approvedBazar.map((b) => ({ amount: b.amount, paidBy: b.paidBy })),
+    // Bazar paid from someone's own money counts as mess cash here: their linked deposit carries the credit.
+    bazar: approvedBazar.map((b) => ({ amount: b.amount, paidBy: null })),
     bills: raw.bills.map((b) => ({
       amount: b.amount,
       paidBy: b.paidBy,
@@ -311,7 +314,8 @@ export function buildMonthReport(
     deposits: raw.deposits,
     pendingCount:
       raw.bazar.filter((b) => b.status === "pending").length +
-      raw.deposits.filter((d) => d.status === "pending").length,
+      raw.deposits.filter((d) => d.status === "pending" && !d.bazarEntryId)
+        .length,
     billsMode,
     billPayments,
     billBoard,

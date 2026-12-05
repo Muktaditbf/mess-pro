@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import {
   applyImport,
+  connectWithoutImport,
   discardSheetEdits,
   readSheet,
   type ImportDraft,
@@ -356,6 +357,11 @@ function ImportPreview({
         <p className="text-[15px] text-ink-muted">
           {t(handEdits ? "editsHint" : "previewHint")}
         </p>
+        {draft.connect && (
+          <p role="status" className="text-[15px] font-medium">
+            {t("connectBanner")}
+          </p>
+        )}
       </div>
 
       {draft.tabs.length > 1 && (
@@ -548,6 +554,25 @@ function ImportPreview({
         >
           {applying ? t("importing") : t("apply", { month })}
         </Button>
+        {draft.connect && (
+          <Button
+            variant="outline"
+            disabled={applying}
+            onClick={() =>
+              start(async () => {
+                const result = await attempt(() =>
+                  connectWithoutImport(draft.draftId),
+                );
+                if (result.ok) {
+                  toast.success(t("connectedWithout"));
+                  router.push("/mess/settings");
+                } else toast.error(te(result.error));
+              })
+            }
+          >
+            {t("connectWithout")}
+          </Button>
+        )}
         {handEdits && (
           <Button
             variant="outline"

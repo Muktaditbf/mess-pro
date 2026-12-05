@@ -22,11 +22,13 @@ const KNOWN = new Set([
   "bills_owed",
   "needs_approval",
   "future_date",
+  "linked_to_bazar",
 ]);
 
 /** `pending`: a member's change was sent for approval instead of being applied. */
 export type ActionResult =
-  { ok: true; pending?: boolean } | { ok: false; error: string };
+  | { ok: true; pending?: boolean; review?: string }
+  | { ok: false; error: string };
 
 export const ok = (): ActionResult => ({ ok: true });
 export const sent = (): ActionResult => ({ ok: true, pending: true });

@@ -6,11 +6,13 @@ import { getSession } from "@/lib/auth";
 import { changed } from "@/lib/changed";
 import { loadMonth, monthKey } from "@/lib/data";
 import { errorKey, type ActionResult } from "@/lib/errors";
-import { detect, type Found } from "@/lib/import/detect";
+import { bestTab } from "@/lib/import/best-tab";
+import type { Found } from "@/lib/import/detect";
 import { matchNames, nameKey } from "@/lib/import/match";
 import { buildPlan, spellings, type ImportChoices } from "@/lib/import/plan";
 import { tabsFromExcel, tabsFromGoogle, type Tab } from "@/lib/import/read";
 import type { RawMonth } from "@/lib/month-report";
+import { connectNow } from "@/lib/sheets/connect";
 import { sheetsErrorKind } from "@/lib/sheets/google";
 import { extractSpreadsheetId } from "@/lib/sheets/tab";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,6 +27,8 @@ export type ImportDraft = {
   tabs: string[];
   tab: string;
   found: Found;
+  /** Connecting a Google Sheet: it is connected once this import is applied (or the manager skips the import). */
+  connect: boolean;
   /** The app's data for that month, so the preview can be worked out in the browser as choices change. */
   month: RawMonth;
   /** Each person in the sheet (keyed by nameKey) and who the app thinks they are. */
@@ -37,23 +41,6 @@ async function managerSession() {
   return session?.member?.isManager
     ? { ...session, member: session.member }
     : null;
-}
-
-/** How much a tab looks like a mess month: the most rows found wins. */
-function bestTab(tabs: Tab[], wanted: string | null) {
-  const scored = tabs.map((tab) => {
-    const found = detect(tab.grid);
-    const score =
-      found.meals.length +
-      found.deposits.length +
-      found.bazar.length +
-      found.bills.length * 5;
-    return { tab, found, score };
-  });
-  return (
-    scored.find((s) => s.tab.name === wanted && s.found.month) ??
-    scored.filter((s) => s.found.month).sort((a, b) => b.score - a.score)[0]
-  );
 }
 
 async function monthData(
@@ -158,6 +145,7 @@ async function draftView(
   source: ImportDraft["source"],
   found: Found,
   tabs: { tabs: string[]; tab: string },
+  connect = false,
 ): Promise<ImportDraft> {
   const { raw } = await monthData(session, found.month!);
   const { data: aliasRows } = await session.supabase
@@ -176,6 +164,7 @@ async function draftView(
     ok: true,
     draftId,
     source,
+    connect,
     ...tabs,
     found,
     month: raw,
@@ -199,7 +188,10 @@ export async function openDraft(draftId: string): Promise<DraftState> {
     .eq("mess_id", session.member.messId)
     .maybeSingle();
   if (!draft) return no("import_expired");
-  const { found } = draft.plan as unknown as { found: Found };
+  const { found, connect } = draft.plan as unknown as {
+    found: Found;
+    connect?: string;
+  };
   if (!found.month) return no("import_nothing_found");
   return draftView(
     session,
@@ -210,6 +202,7 @@ export async function openDraft(draftId: string): Promise<DraftState> {
       tabs: [],
       tab: "",
     },
+    Boolean(connect),
   );
 }
 
@@ -296,7 +289,7 @@ export async function applyImport(
     .eq("mess_id", session.member.messId)
     .maybeSingle();
   if (!draft) return no("import_expired");
-  const saved = draft.plan as unknown as { found: Found };
+  const saved = draft.plan as unknown as { found: Found; connect?: string };
   if (!saved.found.month) return no("import_nothing_found");
 
   const { row, raw } = await monthData(session, saved.found.month);
@@ -317,6 +310,35 @@ export async function applyImport(
   await admin.from("import_drafts").delete().eq("id", draft.id);
   if (draft.source === "sheet_edits")
     await releaseSheet(session.member.messId, row.id);
+  // Connecting a sheet: it is connected only now that its numbers are in.
+  if (saved.connect) {
+    const connected = await connectNow(
+      session.member.messId,
+      session.userId,
+      saved.connect,
+    );
+    if (!connected.ok) return connected;
+  }
   await changed();
   return { ok: true, month: monthKey(row) };
+}
+
+/** The manager skips bringing the sheet's numbers in: connect it as it is (the app writes its own tab). */
+export async function connectWithoutImport(
+  draftId: string,
+): Promise<ActionResult> {
+  const session = await managerSession();
+  if (!session) return no("not_manager");
+  if (!z.uuid().safeParse(draftId).success) return no("invalid");
+  const admin = createAdminClient();
+  const { data: draft } = await admin
+    .from("import_drafts")
+    .select("id, plan")
+    .eq("id", draftId)
+    .eq("mess_id", session.member.messId)
+    .maybeSingle();
+  const { connect } = (draft?.plan ?? {}) as { connect?: string };
+  if (!draft || !connect) return no("import_expired");
+  await admin.from("import_drafts").delete().eq("id", draft.id);
+  return connectNow(session.member.messId, session.userId, connect);
 }

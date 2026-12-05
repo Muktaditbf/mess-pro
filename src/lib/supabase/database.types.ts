@@ -438,6 +438,7 @@ export type Database = {
         Row: {
           amount_poisha: number;
           approved_by: string | null;
+          bazar_entry_id: string | null;
           created_at: string;
           created_by: string | null;
           date: string;
@@ -457,6 +458,7 @@ export type Database = {
         Insert: {
           amount_poisha: number;
           approved_by?: string | null;
+          bazar_entry_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           date: string;
@@ -475,6 +477,7 @@ export type Database = {
         Update: {
           amount_poisha?: number;
           approved_by?: string | null;
+          bazar_entry_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           date?: string;
@@ -496,6 +499,13 @@ export type Database = {
             columns: ["approved_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deposits_bazar_entry_id_fkey";
+            columns: ["bazar_entry_id"];
+            isOneToOne: true;
+            referencedRelation: "bazar_entries";
             referencedColumns: ["id"];
           },
           {
@@ -949,7 +959,6 @@ export type Database = {
           id: string;
           invite_code: string;
           name: string;
-          sheet_check: string | null;
           sheet_error: string | null;
           sheet_id: string | null;
           sheet_status: string;
@@ -969,7 +978,6 @@ export type Database = {
           id?: string;
           invite_code: string;
           name: string;
-          sheet_check?: string | null;
           sheet_error?: string | null;
           sheet_id?: string | null;
           sheet_status?: string;
@@ -988,7 +996,6 @@ export type Database = {
           id?: string;
           invite_code?: string;
           name?: string;
-          sheet_check?: string | null;
           sheet_error?: string | null;
           sheet_id?: string | null;
           sheet_status?: string;

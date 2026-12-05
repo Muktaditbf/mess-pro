@@ -38,7 +38,7 @@ async function SettingsContent({ locale }: { locale: string }) {
   const { data: mess } = await supabase
     .from("messes")
     .select(
-      "name, address, breakfast_cutoff, dinner_cutoff, bills_mode, whatsapp_link, sheet_id, sheet_status, sheet_synced_at, sheet_check",
+      "name, address, breakfast_cutoff, dinner_cutoff, bills_mode, whatsapp_link, sheet_id, sheet_status, sheet_synced_at",
     )
     .eq("id", member.messId)
     .single()
@@ -82,7 +82,6 @@ async function SettingsContent({ locale }: { locale: string }) {
         syncedAt={mess?.sheet_synced_at ?? null}
         now={new Date().toISOString()}
         editsDraftId={edits?.edits_draft_id ?? null}
-        check={mess?.sheet_check ?? null}
       />
     </div>
   );

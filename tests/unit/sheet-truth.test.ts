@@ -8,7 +8,6 @@ import {
   bazarKey,
   billKey,
   changeCount,
-  checkResults,
   depositKey,
   mealKey,
   planChanges,
@@ -59,6 +58,7 @@ function mirrorApp(over: Partial<AppMonth> = {}): AppMonth {
               date: `2026-11-${String(round.firstDay).padStart(2, "0")}`,
               amount: v * 100,
               type: "deposit" as const,
+              linked: false,
             },
           ]
         : [];
@@ -159,6 +159,7 @@ describe("the sheet as the source of truth", () => {
           date: "2026-11-17",
           amount: 100000,
           type: "deposit",
+          linked: false,
         },
         {
           id: "x2",
@@ -166,6 +167,7 @@ describe("the sheet as the source of truth", () => {
           date: "2026-11-20",
           amount: 31000,
           type: "deposit",
+          linked: false,
         },
       ],
     });
@@ -290,27 +292,56 @@ describe("the sheet as the source of truth", () => {
     expect(out.refs[0]).toBe("new");
     expect(out.cells.get(bazarKey(0, "name"))).toBe("Emon");
   });
+});
 
-  it("checks the sheet's own results against the app's", () => {
-    const totals = {
-      meals: 293,
-      bazar: 1427700,
-      deposits: 1527700,
-      mealRate: 14277 / 293,
-      cash: 100000,
-      balances: { [id("Ana")]: 173400 - Math.round((40 * 1427700) / 293) },
-    };
-    expect(checkResults(grid, layout, totals, mirrorApp().memberOf)).toEqual(
-      [],
-    );
+describe("deposits made by a bazar paid from own money", () => {
+  it("are part of the sheet's round, and a sheet edit never changes them", () => {
+    const app = mirrorApp();
+    // Bilu paid ৳500 for bazar from own pocket on the 17th: the app holds a linked deposit next to the ৳970.
+    const withLinked = mirrorApp({
+      deposits: [
+        ...app.deposits.filter((d) => d.id !== "d-Bilu-2"),
+        {
+          id: "d-Bilu-2",
+          memberId: id("Bilu"),
+          date: "2026-11-17",
+          amount: 97000,
+          type: "deposit",
+          linked: false,
+        },
+        {
+          id: "own",
+          memberId: id("Bilu"),
+          date: "2026-11-17",
+          amount: 50000,
+          type: "deposit",
+          linked: true,
+        },
+      ],
+    });
+    // The sheet shows both in the round (970 + 500 = 1470).
     expect(
-      checkResults(
-        grid,
-        layout,
-        { ...totals, bazar: 1382500 },
-        mirrorApp().memberOf,
+      appCells(layout, withLinked, refsInOrder, sheet).cells.get(
+        depositKey("Bilu", 2),
       ),
-    ).toEqual(["bazar: sheet 14277, app 13825"]);
+    ).toBe(1470);
+    // A manager changes the round to 1,500: only the ordinary ৳970 entry moves (to ৳1,000).
+    const before = new Map(sheet);
+    before.set(depositKey("Bilu", 2), 1470);
+    const now = new Map(before);
+    now.set(depositKey("Bilu", 2), 1500);
+    const { changes } = planChanges(
+      layout,
+      now,
+      before,
+      refsInOrder,
+      withLinked,
+    );
+    expect(changes.deposit_update).toEqual([
+      { id: "d-Bilu-2", amount: 100000 },
+    ]);
+    expect(changes.deposit_insert).toEqual([]);
+    expect(changes.deposit_delete).toEqual([]);
   });
 });
 

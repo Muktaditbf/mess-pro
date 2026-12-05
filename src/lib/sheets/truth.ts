@@ -2,7 +2,6 @@
 //   appCells:     what the app would write into the sheet's input cells (meals, deposit rounds, bazar, bills)
 //   planChanges:  what changed in the sheet since the app last saw it (or, the first time, where the sheet differs
 //                 from the app) and how to change the app's entries in place to match
-//   checkResults: the sheet's own formula results against the app's
 // sync.ts reads the sheet and the database, calls these, applies the changes and writes the cells.
 import { dateIn, numberIn, type BillKey, type Grid } from "@/lib/import/detect";
 import { splitTotal } from "@/lib/import/plan";
@@ -62,6 +61,8 @@ export type AppMonth = {
     date: string;
     amount: number;
     type: "deposit" | "refund";
+    /** From a bazar paid with own money: shown in the sheet's round, but only the bazar changes it. */
+    linked: boolean;
   }[]; // approved
   opening: (memberId: string) => number; // last month's balance, shown in round 1
   bazar: {
@@ -392,11 +393,17 @@ export function planChanges(
         );
         return;
       }
-      const entries = app.deposits.filter(
+      const inRound = app.deposits.filter(
         (d) => d.memberId === member && roundOf(d.date, rounds) === i,
       );
+      const entries = inRound.filter((d) => !d.linked);
+      const fixed = inRound
+        .filter((d) => d.linked)
+        .reduce((a, d) => a + signed(d), 0);
       const opening = i === 0 ? app.opening(member) : 0;
-      const want = poisha(target) - opening; // what the round's entries should add up to
+      // What the round's own entries should add up to: the sheet's sum minus last month's balance and the
+      // deposits that come from bazar.
+      const want = poisha(target) - opening - fixed;
       const have = entries.reduce((a, d) => a + signed(d), 0);
       if (want === have) return;
       const date = `${month}-${String(round.firstDay).padStart(2, "0")}`;
@@ -540,48 +547,4 @@ export function planChanges(
     }
   }
   return { changes, refs: newRefs, notes };
-}
-
-// ---------------------------------------------------------------------------------------------- checking
-export type AppTotals = {
-  meals: number;
-  bazar: number; // poisha
-  deposits: number; // poisha, incl. last month's balances
-  mealRate: number; // taka
-  cash: number; // poisha
-  balances: Record<string, number>; // member id → poisha (deposits − meal cost)
-};
-/** Where the sheet's own formulas give a different result from the app (more than ৳0.01). Empty = they agree. */
-export function checkResults(
-  grid: Grid,
-  layout: SheetLayout,
-  app: AppTotals,
-  memberOf: (name: string) => string | null,
-): string[] {
-  const out: string[] = [];
-  const read = (p: { r: number; c: number } | null) =>
-    p ? numberIn(grid[p.r]?.[p.c] ?? null) : null;
-  const near = (a: number, b: number, d: number) => Math.abs(a - b) <= d;
-  const totals: [string, number | null, number, number][] = [
-    ["meals", read(layout.meals.grandTotal), app.meals, 0.001],
-    ["bazar", read(layout.bazar.total), taka(app.bazar), 0.011],
-    ["deposits", read(layout.deposits.total), taka(app.deposits), 0.011],
-    ["meal rate", read(layout.results.mealRate), app.mealRate, 0.011],
-    ["cash", read(layout.results.cash), taka(app.cash), 0.011],
-  ];
-  for (const [label, sheet, mine, d] of totals)
-    if (sheet !== null && !near(sheet, mine, d))
-      out.push(
-        `${label}: sheet ${Number(sheet.toFixed(2))}, app ${Number(mine.toFixed(2))}`,
-      );
-  for (const p of layout.results.personal) {
-    const member = memberOf(p.name);
-    const sheet = read(p.balance);
-    if (!member || sheet === null || !(member in app.balances)) continue;
-    const mine = taka(app.balances[member]);
-    // A person's balance may differ by a poisha or two: the app keeps whole poisha, the sheet every decimal.
-    if (!near(sheet, mine, 0.02))
-      out.push(`${p.name}: sheet ${Number(sheet.toFixed(2))}, app ${mine}`);
-  }
-  return out;
 }

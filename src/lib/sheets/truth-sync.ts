@@ -14,13 +14,11 @@ import type { SheetsApi } from "./tab";
 import {
   appCells,
   changeCount,
-  checkResults,
   locate,
   planChanges,
   serial,
   sheetCells,
   type AppMonth,
-  type AppTotals,
   type BazarRefs,
   type Cells,
   type SheetChanges,
@@ -149,14 +147,14 @@ export async function truthTab(
   return readTab(api, spreadsheetId, title, copy.sheetId);
 }
 
-/** The app's month, shaped for the sheet (see AppMonth), and its totals for checking the sheet's formulas. */
+/** The app's month, shaped for the sheet (see AppMonth). */
 async function appMonth(
   admin: Admin,
   month: Month,
   layout: SheetLayout,
   sheet: Cells,
   label: (c: { key: string | null; name: string | null }) => string,
-): Promise<{ app: AppMonth; totals: AppTotals }> {
+): Promise<{ app: AppMonth }> {
   const [raw, { data: aliasRows }, { data: billRows }] = await Promise.all([
     loadMonth(admin, month.mess_id, month, label),
     admin
@@ -223,6 +221,7 @@ async function appMonth(
         date: d.date,
         amount: d.amount,
         type: d.type,
+        linked: Boolean(d.bazarEntryId),
       })),
     opening: (id) => raw.openingBalances[id] ?? 0,
     bazar: raw.bazar
@@ -242,25 +241,13 @@ async function appMonth(
       ),
     })),
   };
-  const { ledger } = report;
-  const totals: AppTotals = {
-    meals: ledger.totalMeals,
-    bazar: ledger.totalBazar,
-    deposits: ledger.members.reduce((a, m) => a + m.credits, 0),
-    mealRate: ledger.mealRate / 100,
-    cash: ledger.cashInHand,
-    balances: Object.fromEntries(
-      report.members.map((m) => [m.id, m.ledger.credits - m.ledger.mealCost]),
-    ),
-  };
-  return { app, totals };
+  return { app };
 }
 
 export type TruthResult = {
   changes: SheetChanges;
   notes: string[];
   writes: number;
-  check: string[] | null; // null: not checked this time (something changed; checked next minute)
 };
 
 /**
@@ -279,7 +266,7 @@ export async function syncTruth(
 ): Promise<TruthResult> {
   let { grid, layout } = tab;
   const now = sheetCells(grid, layout);
-  let { app, totals } = await appMonth(admin, month, layout, now, label);
+  let { app } = await appMonth(admin, month, layout, now, label);
   const snapshot =
     (saved?.last_refs as { engine?: string } | null)?.engine === "truth"
       ? (saved!.last_rows as Snapshot | null)
@@ -298,8 +285,7 @@ export async function syncTruth(
   const plan = planChanges(layout, now, before, refs, app, {
     first: !snapshot,
   });
-  if (dry)
-    return { changes: plan.changes, notes: plan.notes, writes: 0, check: null };
+  if (dry) return { changes: plan.changes, notes: plan.notes, writes: 0 };
 
   refs = plan.refs;
   const changed = changeCount(plan.changes) > 0;
@@ -313,7 +299,7 @@ export async function syncTruth(
     const inserted =
       (data as { bazar?: Record<string, string> } | null)?.bazar ?? {};
     for (const [row, id] of Object.entries(inserted)) refs[Number(row)] = id;
-    ({ app, totals } = await appMonth(admin, month, layout, now, label));
+    ({ app } = await appMonth(admin, month, layout, now, label));
   }
 
   let render = appCells(layout, app, refs, now);
@@ -361,15 +347,9 @@ export async function syncTruth(
     })
     .eq("month_id", month.id);
 
-  // The sheet's formulas are checked when nothing changed this time (the values read are then final).
-  const check =
-    !changed && requests.length === 0
-      ? checkResults(grid, layout, totals, app.memberOf)
-      : null;
   return {
     changes: plan.changes,
     notes: plan.notes,
     writes: requests.length,
-    check,
   };
 }

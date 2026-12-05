@@ -108,8 +108,7 @@
       "unclosed": "{month} has ended but isn’t closed yet",
       "sheetEdits": "The Google Sheet was edited by hand: review the changes",
       "billsOwed": "{amount} of bills still to collect",
-      "myBills": "You still owe {amount} for bills",
-      "sheetCheck": "The Google Sheet and the app give different results: check them"
+      "myBills": "You still owe {amount} for bills"
     },
     "overview": {
       "glance": "This month at a glance",
@@ -180,11 +179,12 @@
     "import_expired": "This preview is old. Read the sheet again.",
     "needs_approval": "Meal changes need a manager’s approval.",
     "future_date": "That date is in the future. Use today or an earlier day.",
-    "possible_duplicate": "There’s already an entry with this date and amount. If this is a different one, press the button again to add it."
+    "possible_duplicate": "There’s already an entry with this date and amount. If this is a different one, press the button again to add it.",
+    "linked_to_bazar": "This deposit comes from a bazar entry. Change the bazar instead."
   },
   "landing": {
     "title": "Your mess's hisab, without the arguments.",
-    "subtitle": "Switch your meals on or off, add bazar and bills, and Mess Pro works out the meal rate and everyone's balance. It keeps your Google Sheet up to date too.",
+    "subtitle": "Switch your meals on or off, add bazar and bills, and Mess Pro works out the meal rate and everyone's balance.",
     "create": "Create your mess",
     "join": "Join with a code",
     "signIn": "Sign in",
@@ -192,7 +192,7 @@
     "mealsBody": "Switch breakfast or dinner on or off before the cutoff. The cook gets the count.",
     "moneyTitle": "Every taka accounted for",
     "moneyBody": "Bazar, bills and deposits add up to everyone's balance, and anyone can check the math.",
-    "sheetTitle": "Your Google Sheet, always up to date",
+    "sheetTitle": "Works with your Google Sheet, if you keep one",
     "sheetBody": "Every entry is copied into the mess's sheet within seconds.",
     "screenshotAlt": "The Today screen: your balance and your breakfast and dinner switches"
   },
@@ -354,11 +354,11 @@
     "removeBillType": "Remove {name}",
     "billTypeAdded": "Bill type added",
     "billTypeRemoved": "Bill type removed",
-    "sheetTitle": "Google Sheet",
+    "sheetTitle": "Google Sheet (optional)",
     "sheetHint": "Every change in the app is copied into this sheet within seconds, one tab per month. Changes managers make in a month’s tab come into the app within a minute: meal numbers, and the date, amount and description of existing bazar and deposit rows. Share edit access only with managers. Add or delete rows, and change bills, in the app.",
     "sheetStep1": "Make an empty Google Sheet.",
     "sheetStep2": "Share it with this address as Editor:",
-    "sheetStep3": "Paste the sheet's link here.",
+    "sheetStep3": "Paste the sheet's link here. If it already has numbers in it, you'll look them over before anything is connected.",
     "sheetLink": "Sheet link",
     "connect": "Connect",
     "connectedToast": "Sheet connected and filled in",
@@ -381,7 +381,8 @@
     "reviewEdits": "Review the changes",
     "whatsappLink": "WhatsApp group link",
     "whatsappLinkHint": "Members get a link to open the group after sending a meal update.",
-    "checkDiffers": "The Google Sheet’s own formulas give different results from the app:"
+    "sheetOptional": "Not needed. Mess Pro works fully without it.",
+    "reviewToast": "The sheet already has numbers. Review them before connecting."
   },
   "categories": {
     "rent": "Rent",
@@ -532,7 +533,7 @@
     "amountHint": "For example 1250 or ১২৫০",
     "bazarNote": "What was bought",
     "note": "Note",
-    "paidFrom": "Paid from",
+    "paidFrom": "Whose money was used?",
     "messCash": "Mess cash (manager)",
     "ownMoney": "{name}'s own money",
     "receipt": "Receipt photo",
@@ -577,7 +578,8 @@
     "photoUnreadable": "This photo couldn’t be opened. Try a JPG or PNG, or take the photo again.",
     "collectedBy": "Collected by",
     "noCollector": "Nobody yet",
-    "sendForApproval": "Send for approval"
+    "sendForApproval": "Send for approval",
+    "ownMoneyHint": "Money you spent yourself is added to your deposits automatically."
   },
   "moneyPage": {
     "title": "Money",
@@ -628,7 +630,8 @@
     "receiptMissing": "That photo couldn’t be opened.",
     "recent": "Latest entries",
     "recentEmpty": "Nothing added this month yet. Use + to add bazar or a deposit.",
-    "deposit": "Deposit"
+    "deposit": "Deposit",
+    "fromBazar": "From bazar"
   },
   "monthActions": {
     "close": "Close {month}",
@@ -847,7 +850,10 @@
     "editsTitle": "Someone edited {month} in the Google Sheet",
     "editsHint": "The app didn’t overwrite those edits. Bring the meal changes into the app, or discard them and the sheet will show the app’s numbers again. Change money entries in the app.",
     "discardEdits": "Discard the sheet’s edits",
-    "editsDiscarded": "Edits discarded. The sheet will be updated from the app."
+    "editsDiscarded": "Edits discarded. The sheet will be updated from the app.",
+    "connectBanner": "Connecting a Google Sheet: its numbers come in when you apply this, and the sheet is connected right after. Nothing in the sheet has been changed.",
+    "connectWithout": "Connect without importing",
+    "connectedWithout": "Google Sheet connected"
   },
   "ourSheet": {
     "tab": "Our sheet",

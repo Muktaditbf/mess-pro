@@ -42,7 +42,7 @@ export async function syncMonth(
   if (!month) return "skipped";
   const { data: mess } = await admin
     .from("messes")
-    .select("name, sheet_id, sheet_status, sheet_check")
+    .select("name, sheet_id, sheet_status")
     .eq("id", month.mess_id)
     .single();
   if (!mess?.sheet_id || !api) return "skipped";
@@ -68,12 +68,7 @@ export async function syncMonth(
 async function syncClaimed(
   admin: ReturnType<typeof createAdminClient>,
   month: MonthRow & { id: string; mess_id: string },
-  mess: {
-    name: string;
-    sheet_id: string | null;
-    sheet_status: string;
-    sheet_check: string | null;
-  },
+  mess: { name: string; sheet_id: string | null; sheet_status: string },
   monthId: string,
   api: SheetsApi,
   startedAt: string,
@@ -124,17 +119,12 @@ async function syncClaimed(
         .update({ dirty_since: null })
         .eq("month_id", monthId)
         .lte("dirty_since", startedAt);
-      const check =
-        result.check === null
-          ? mess.sheet_check
-          : result.check.join("\n").slice(0, 1000) || null;
-      if (mess.sheet_status !== "connected" || check !== mess.sheet_check)
+      if (mess.sheet_status !== "connected")
         await admin
           .from("messes")
           .update({
             sheet_status: "connected",
             sheet_error: null,
-            sheet_check: check,
             sheet_synced_at: new Date().toISOString(),
           })
           .eq("id", month.mess_id);
