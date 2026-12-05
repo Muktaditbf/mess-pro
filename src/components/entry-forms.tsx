@@ -40,7 +40,7 @@ const safeSaveBill = safe(saveBill);
 export type Person = { id: string; name: string };
 
 const selectClass =
-  "mt-2 h-12 w-full rounded-[14px] border border-line bg-surface px-3 text-[16px]";
+  "mt-2 h-12 w-full rounded-2xl border border-line bg-surface px-3 text-[16px]";
 
 /** Toast + close when an action succeeds; show the error otherwise. */
 function useOutcome(

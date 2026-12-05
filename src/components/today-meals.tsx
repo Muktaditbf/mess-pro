@@ -2,7 +2,6 @@
 
 import {
   CalendarDays,
-  ChevronRight,
   Lock,
   Minus,
   Moon,
@@ -166,7 +165,7 @@ export function TodayMeals({
             {t(d.which)}
             <span aria-hidden className="h-px flex-1 bg-line" />
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
             {(["breakfast", "dinner"] as const).map((meal) => {
               const s = d.meals[meal];
               const v = shown(s);
@@ -179,32 +178,38 @@ export function TodayMeals({
                   type="button"
                   disabled={blocked}
                   onClick={() => openCard(d.date, meal)}
-                  className="group flex min-h-[76px] items-center gap-4 rounded-block border border-line bg-surface px-4 py-3 text-left shadow-raised transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-80"
+                  className="group flex min-h-[132px] flex-col gap-3 rounded-tile border border-line bg-surface p-4 text-left shadow-raised transition-transform duration-150 ease-settle active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-80 motion-reduce:transition-none"
                 >
-                  <Icon
-                    className={cn(
-                      "size-8 shrink-0",
-                      meal === "breakfast" ? "text-sun" : "text-moon",
+                  <span className="flex items-center justify-between">
+                    <span
+                      className={cn(
+                        "flex size-10 items-center justify-center rounded-2xl bg-tone-soft",
+                        meal === "breakfast" ? "text-sun" : "text-moon",
+                      )}
+                    >
+                      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+                    </span>
+                    {blocked ? (
+                      <Lock className="size-5 text-ink-muted" aria-hidden />
+                    ) : (
+                      <MealSwitch value={v.value} />
                     )}
-                    strokeWidth={1.75}
-                    aria-hidden
-                  />
-                  <span aria-hidden className="h-10 w-px bg-line" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-[16px] font-semibold">
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-[16px] leading-snug font-semibold">
                       {title}
                     </span>
-                    <span className="flex flex-wrap items-center gap-2 text-[14px] text-ink-muted">
+                    <span className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-ink-muted">
+                      <StateWord value={v.value} />
+                      <span aria-hidden>·</span>
                       <span>
                         {t("guestCount", {
                           count: formatCount(v.guests, locale),
                         })}
                       </span>
-                      <span aria-hidden>•</span>
-                      <StatePill value={v.value} />
                     </span>
                     {s.asked ? (
-                      <span className="text-[12px] font-semibold">
+                      <span className="text-[12px] font-semibold text-ink">
                         {t("waiting")}
                       </span>
                     ) : s.regular && !s.locked ? (
@@ -213,17 +218,6 @@ export function TodayMeals({
                       </span>
                     ) : null}
                   </span>
-                  {blocked ? (
-                    <Lock
-                      className="size-5 shrink-0 text-ink-muted"
-                      aria-hidden
-                    />
-                  ) : (
-                    <ChevronRight
-                      className="size-5 shrink-0 text-ink-muted"
-                      aria-hidden
-                    />
-                  )}
                 </button>
               );
             })}
@@ -352,17 +346,37 @@ export function TodayMeals({
   );
 }
 
-function StatePill({ value }: { value: number }) {
-  const t = useTranslations("today.meals");
+/** An iPhone-style switch showing the meal's state (the tile itself is the button). Half is half-filled. */
+function MealSwitch({ value }: { value: number }) {
   return (
     <span
+      aria-hidden
       className={cn(
-        "rounded-full border px-2.5 py-0.5 text-[13px] font-semibold",
-        value === 1 && "border-leaf text-leaf",
-        value === 0.5 && "border-turmeric bg-turmeric/15 text-ink",
-        value === 0 && "border-line text-ink-muted",
+        "relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors",
+        value === 1 && "bg-tone",
+        value === 0.5 &&
+          "bg-[linear-gradient(90deg,var(--tone)_50%,var(--line)_50%)]",
+        value === 0 && "bg-ink/20",
       )}
     >
+      <span
+        className={cn(
+          "absolute top-[2px] size-[22px] rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.28)] transition-[left]",
+          value === 0
+            ? "left-[2px]"
+            : value === 1
+              ? "left-[20px]"
+              : "left-[11px]",
+        )}
+      />
+    </span>
+  );
+}
+
+function StateWord({ value }: { value: number }) {
+  const t = useTranslations("today.meals");
+  return (
+    <span className="font-semibold text-ink">
       {t(value === 1 ? "on" : value === 0.5 ? "half" : "off")}
     </span>
   );

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Bengali } from "next/font/google";
+import { Hind_Siliguri, Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import {
@@ -15,13 +15,22 @@ import { clientMessages } from "@/i18n/client-messages";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
-// Noto Sans Bengali (the user asked for a clearer Bangla font, 2026-11-25): one variable file covers every weight,
-// it reads well on cheap Android phones and matches Android's own Bangla font, so the fallback looks the same.
-const bangla = Noto_Sans_Bengali({
-  subsets: ["bengali", "latin"],
-  variable: "--font-body",
+// Inter for English and Hind Siliguri for Bangla (the user's pick, 2026-12-05). One font stack serves both languages:
+// the browser takes Latin letters from Inter and Bangla letters from Hind Siliguri, so mixed text just works.
+const english = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
   display: "swap",
 });
+const bangla = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-hind",
+  display: "swap",
+});
+
+// Sets the person's accent colour before the first paint, so there is no flash of the default.
+const accentScript = `try{var a=localStorage.getItem("mp-accent");if(a&&/^(green|blue|orange|mint)$/.test(a))document.documentElement.dataset.accent=a}catch(e){}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -69,8 +78,8 @@ export async function generateMetadata({
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6F7FB" },
-    { media: "(prefers-color-scheme: dark)", color: "#11142A" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F1EA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1514" },
   ],
 };
 
@@ -86,8 +95,11 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${bangla.variable} h-full antialiased`}
+      className={`${english.variable} ${bangla.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: accentScript }} />
+      </head>
       <body className="min-h-full">
         <ThemeProvider
           attribute="class"

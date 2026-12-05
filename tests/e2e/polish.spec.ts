@@ -162,3 +162,37 @@ test("no page scrolls sideways on a small phone, even with six people", async ({
     expect(width[0], path).toBeLessThanOrEqual(width[1]);
   }
 });
+
+test("every accent colour keeps text readable in both themes, and the choice is remembered", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { manager } = await messWithTwo(browser);
+  for (const scheme of ["light", "dark"] as const) {
+    await manager.emulateMedia({ colorScheme: scheme });
+    for (const accent of ["green", "blue", "orange", "mint"]) {
+      await manager.goto("/en/today");
+      await manager.evaluate(
+        (a) => document.documentElement.setAttribute("data-accent", a),
+        accent,
+      );
+      await expect(manager.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectAccessible(manager, `${scheme} ${accent} /en/today`);
+      await manager.goto("/en/money/balances");
+      await manager.evaluate(
+        (a) => document.documentElement.setAttribute("data-accent", a),
+        accent,
+      );
+      await expectAccessible(manager, `${scheme} ${accent} balances`);
+    }
+  }
+
+  // Choosing from the Appearance menu sticks across pages and reloads.
+  await manager.emulateMedia({ colorScheme: "light" });
+  await manager.goto("/en/today");
+  await manager.getByRole("button", { name: "Appearance" }).click();
+  await manager.getByRole("radio", { name: "Blue" }).click();
+  await expect(manager.locator("html")).toHaveAttribute("data-accent", "blue");
+  await manager.goto("/en/meals");
+  await expect(manager.locator("html")).toHaveAttribute("data-accent", "blue");
+});

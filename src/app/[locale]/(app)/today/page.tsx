@@ -237,7 +237,10 @@ async function TodayContent({ locale }: { locale: string }) {
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-14">
         <div className="flex flex-col gap-8">
-          <section aria-labelledby="balance-heading">
+          <section
+            aria-labelledby="balance-heading"
+            className="rounded-block border border-line bg-surface p-5 shadow-raised"
+          >
             <h2 id="balance-heading" className="text-[15px] text-ink-muted">
               {t("balance.heading")}
             </h2>

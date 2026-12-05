@@ -62,7 +62,7 @@ export function SectionTabs({
       aria-label={t(section)}
       className="-mx-4 [scrollbar-width:none] overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)] px-4 sm:mx-0 sm:[mask-image:none] sm:px-0 print:hidden [&::-webkit-scrollbar]:hidden"
     >
-      <ul className="flex w-max gap-1 border-b border-line">
+      <ul className="glass flex w-max gap-1 rounded-full border border-line p-1 shadow-raised">
         {tabs.map((tab) => (
           <li key={tab.href}>
             <Link
@@ -72,7 +72,7 @@ export function SectionTabs({
                   : tab.href
               }
               aria-current={tab === current ? "page" : undefined}
-              className="-mb-px flex h-12 items-center border-b-2 border-transparent px-3 text-[15px] font-medium whitespace-nowrap text-ink-muted transition-colors duration-200 hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink"
+              className="flex h-10 items-center rounded-full px-4 text-[15px] font-medium whitespace-nowrap text-ink-muted transition-colors duration-200 hover:text-ink aria-[current=page]:bg-tone aria-[current=page]:text-on-tone"
             >
               {t(tab.key)}
             </Link>

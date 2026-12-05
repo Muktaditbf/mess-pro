@@ -55,7 +55,7 @@ because everyone can see the same numbers.
 | 👥 **Roles and safety** | Owner, managers and members. Approvals, an activity log, and row-level security, so a mess only ever sees its own data. |
 | 💬 **WhatsApp** | One tap copies a meal update and opens the mess's WhatsApp group; a "send to cook" message with today's count. |
 | 👀 **Guest view** | Share a read-only code so anyone (a guardian, a new member) can see the month without an account. |
-| 🌐 **Bangla & English** | Fully bilingual with Noto Sans Bengali, light and dark themes, installable on Android and iPhone. |
+| 🌐 **Bangla & English** | Fully bilingual (Inter and Hind Siliguri), a frosted-glass look in light and dark, an accent colour of your choice (green, blue, orange or mint), installable on Android and iPhone. |
 
 ## Screenshots
 

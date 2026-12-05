@@ -1,16 +1,14 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
+import { AppearanceMenu } from "@/components/appearance-menu";
 import { Link, usePathname } from "@/i18n/navigation";
 
-/** Language switch and light/dark toggle, used in every header. */
+/** Language switch and the appearance menu (theme and accent colour), used in every header. */
 export function SiteControls() {
   const t = useTranslations("chrome");
   const locale = useLocale();
   const pathname = usePathname();
-  const { resolvedTheme, setTheme } = useTheme();
   const other = locale === "bn" ? "en" : "bn";
 
   return (
@@ -23,19 +21,7 @@ export function SiteControls() {
       >
         {t("switchLocaleShort")}
       </Link>
-      <button
-        type="button"
-        aria-label={t("theme")}
-        onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-        className="flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-accent hover:text-ink"
-      >
-        <Sun className="size-5 dark:hidden" strokeWidth={1.75} aria-hidden />
-        <Moon
-          className="hidden size-5 dark:block"
-          strokeWidth={1.75}
-          aria-hidden
-        />
-      </button>
+      <AppearanceMenu />
     </div>
   );
 }

@@ -27,7 +27,16 @@
     "theme": "লাইট আর ডার্ক থিম বদলান",
     "switchLocale": "English",
     "account": "আপনার অ্যাকাউন্ট",
-    "switchLocaleShort": "English"
+    "switchLocaleShort": "English",
+    "accent": "পছন্দের রং",
+    "accent_green": "সবুজ",
+    "accent_blue": "নীল",
+    "accent_orange": "কমলা",
+    "accent_mint": "পুদিনা",
+    "appearance": "চেহারা",
+    "themeLabel": "থিম",
+    "light": "লাইট",
+    "dark": "ডার্ক"
   },
   "today": {
     "title": "আজ",

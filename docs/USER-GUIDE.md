@@ -24,10 +24,13 @@ Your manager either:
 - sends you the **6-letter join code**: tap **Join with a code** (কোড দিয়ে যোগ দিন), type it, and wait for approval; or
 - adds your email: just sign in, and you're in.
 
-### 3. Your meals every day · প্রতিদিনের মিল
-On **Today** (আজ) you see four cards: today's and tomorrow's **breakfast** (সকালের মিল) and **dinner** (রাতের মিল).
+### Make it yours · চেহারা
+Tap the palette button at the top to switch **light or dark** and pick your **accent colour** (green, blue, orange or mint). The choice stays on your phone.
 
-1. Tap a card.
+### 3. Your meals every day · প্রতিদিনের মিল
+On **Today** (আজ) you see four tiles: today's and tomorrow's **breakfast** (সকালের মিল) and **dinner** (রাতের মিল). The switch shows if the meal is on.
+
+1. Tap a tile.
 2. Choose **On**, **Half** or **Off**, and add **guests** with **+**.
 3. Tap **Send for approval** (or **Save** if you're a manager).
 
@@ -40,7 +43,7 @@ Tap **Send on WhatsApp**. The meal update is copied and your mess's group opens:
 
 ### 5. Add bazar or a deposit · বাজার বা জমা
 Tap the round **+** button.
-- **Bazar** (বাজার): amount, what was bought, who went, a photo of the receipt if you have one.
+- **Bazar** (বাজার): amount, what was bought, who went, whose money was used, and a photo of the receipt if you have one. If you paid from your own pocket, choose **your own money**: the amount is added to your deposits automatically, so you never need to add a deposit yourself.
 - **Deposit** (জমা): amount and how you paid (cash, bKash, Nagad with TrxID).
 
 A member's entry waits until a manager approves it; it then counts for everyone.

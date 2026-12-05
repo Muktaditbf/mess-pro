@@ -27,7 +27,16 @@
     "theme": "Switch between light and dark",
     "switchLocale": "বাংলা",
     "account": "Your account",
-    "switchLocaleShort": "বাংলা"
+    "switchLocaleShort": "বাংলা",
+    "accent": "Accent colour",
+    "accent_green": "Green",
+    "accent_blue": "Blue",
+    "accent_orange": "Orange",
+    "accent_mint": "Mint",
+    "appearance": "Appearance",
+    "themeLabel": "Theme",
+    "light": "Light",
+    "dark": "Dark"
   },
   "today": {
     "title": "Today",

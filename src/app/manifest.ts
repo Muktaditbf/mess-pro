@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Mess & dormitory management: meals, bazar, deposits, bills and an automatic meal rate.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F6F7FB",
-    theme_color: "#26306E",
+    background_color: "#F8F1EA",
+    theme_color: "#15803D",
     lang: "bn",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

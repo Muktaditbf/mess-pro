@@ -220,7 +220,7 @@ All jobs are safe to run any number of times.
 
 - **One database call per page**: `get_month_data` returns the month's members, meals, entries and settings as one JSON document, and the report is computed on the server.
 - **Close together**: Vercel functions and Supabase both run in Singapore.
-- **Light pages**: server components by default; client JavaScript only for interactive parts; one variable Bangla font.
+- **Light pages**: server components by default; client JavaScript only for interactive parts; two font files (Inter for English, Hind Siliguri for Bangla); the glass blur is dropped for "reduce transparency" and print.
 - **Cheap sheet checks**: a quiet minute costs one read and no writes.
 
 ## Internationalisation and accessibility
