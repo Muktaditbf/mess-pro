@@ -4,6 +4,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Bangla digits only (U+09E6 to U+09EF) from Noto Sans Bengali: Hind Siliguri draws the digit one as a tiny hook that
+   is hard to tell from the digit two. The file is 7 KB, self-hosted (SIL Open Font License, see public/fonts). */
+@font-face {
+  font-family: "Bangla digits";
+  src: url("/fonts/noto-bengali-digits.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+09E6-09EF;
+}
+
 /* Tokens: design-system/mess-pro/MASTER.md. Components use these names, never raw colors.
    Look: "Aurora" glass. Soft colour behind frosted panels, one accent chosen by each person
    (data-accent on <html>: green, blue, orange, mint). */
@@ -166,7 +176,8 @@
   --color-ring: var(--ring);
 
   --font-sans:
-    var(--font-inter), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+    var(--font-inter), "Bangla digits", var(--font-hind), ui-sans-serif,
+    system-ui, sans-serif;
   --font-heading: var(--font-sans);
 
   --radius-sm: calc(var(--radius) * 0.6);
