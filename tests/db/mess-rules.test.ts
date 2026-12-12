@@ -592,6 +592,58 @@ describe("chosen meals, future dates, removing members", () => {
         .throwOnError();
       expect((await linked(entry!.id))[0].status).toBe("rejected");
     });
+
+    it("a finished month with own-money bazar still closes (the cash check counts that bazar)", async () => {
+      // Three months back, so it can't clash with the month the "closing" tests use.
+      const [y, m] = dhakaToday().split("-").map(Number);
+      const back = new Date(Date.UTC(y, m - 1 - 3, 1));
+      const year = back.getUTCFullYear();
+      const month = back.getUTCMonth() + 1;
+      const day = `${year}-${String(month).padStart(2, "0")}-10`;
+      const { data: mo } = await admin
+        .from("months")
+        .insert({ mess_id: mess, year, month })
+        .select("id")
+        .single()
+        .throwOnError();
+      await admin
+        .from("meals")
+        .upsert(
+          {
+            mess_id: mess,
+            month_id: mo!.id,
+            member_id: rows.payer,
+            date: day,
+            breakfast: 1,
+          },
+          { onConflict: "member_id,date" },
+        )
+        .throwOnError();
+      const { data: bazar } = await admin
+        .from("bazar_entries")
+        .insert({
+          mess_id: mess,
+          date: day,
+          amount_poisha: 50000,
+          paid_by_member_id: rows.payer,
+        })
+        .select("id")
+        .single()
+        .throwOnError();
+      // Without a manager behind it the entry starts waiting; the manager approves it.
+      await manager.client
+        .from("bazar_entries")
+        .update({ status: "approved" })
+        .eq("id", bazar!.id)
+        .throwOnError();
+      // Deposit +500 and bazar −500: the cash is 0, so everyone's balances add up to 0.
+      const closed = await admin.rpc("close_month", {
+        p_month_id: mo!.id,
+        p_actor: null as unknown as string,
+        p_balances: {},
+      });
+      expect(closed.error).toBeNull();
+    });
   });
 
   it("removes a member with no history completely, and ends one with history", async () => {

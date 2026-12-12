@@ -13,8 +13,11 @@ export type LedgerMember = {
 export type LedgerInput = {
   /** In join order (then id). Rounding ties go to earlier members, so results never change between runs. */
   members: LedgerMember[];
-  /** Approved bazar entries only. paidBy = member id, or null for mess cash. */
-  bazar: { amount: number; paidBy: string | null }[];
+  /**
+   * Approved bazar entries only, all paid from mess cash: bazar someone paid from their own pocket comes with a
+   * linked deposit for them (see the 20261205110000 migration), so it needs no credit of its own here.
+   */
+  bazar: { amount: number }[];
   /**
    * Bills of the month. paidBy = member id, or null for mess cash.
    * shares = a set amount per member (must add up to amount); without it the bill is split by days stayed.
@@ -37,7 +40,6 @@ export type LedgerInput = {
 export type LedgerMemberResult = LedgerMember & {
   deposits: number;
   refunds: number;
-  bazarPaidOwn: number;
   billsPaidOwn: number;
   mealCost: number;
   /** One share per bill, same order as input.bills. */
@@ -133,8 +135,8 @@ export function computeLedger(input: LedgerInput): LedgerResult {
   for (const e of [...input.bazar, ...input.bills]) {
     assertPoisha(e.amount, "amount");
     if (e.amount <= 0) throw new Error("amounts must be positive");
-    checkMember(e.paidBy);
   }
+  for (const b of input.bills) checkMember(b.paidBy);
   for (const d of input.deposits) {
     assertPoisha(d.amount, "amount");
     if (d.amount <= 0) throw new Error("amounts must be positive");
@@ -185,11 +187,6 @@ export function computeLedger(input: LedgerInput): LedgerResult {
       (d) => d.memberId === m.id && d.type === "refund",
       (d) => d.amount,
     );
-    const bazarPaidOwn = sumFor(
-      input.bazar,
-      (b) => b.paidBy === m.id,
-      (b) => b.amount,
-    );
     const billsPaidOwn = sumFor(
       input.bills,
       (b) => b.paidBy === m.id,
@@ -198,16 +195,11 @@ export function computeLedger(input: LedgerInput): LedgerResult {
     const billShares = sharesPerBill.map((shares) => shares[i]);
     const billShareTotal = billShares.reduce((a, b) => a + b, 0);
     const credits =
-      m.openingBalance +
-      deposits -
-      refunds +
-      bazarPaidOwn +
-      (separate ? 0 : billsPaidOwn);
+      m.openingBalance + deposits - refunds + (separate ? 0 : billsPaidOwn);
     return {
       ...m,
       deposits,
       refunds,
-      bazarPaidOwn,
       billsPaidOwn,
       mealCost: mealCosts[i],
       billShares,
@@ -229,11 +221,7 @@ export function computeLedger(input: LedgerInput): LedgerResult {
       (d) => d.type === "refund",
       (d) => d.amount,
     ) -
-    sumFor(
-      input.bazar,
-      (b) => b.paidBy === null,
-      (b) => b.amount,
-    ) -
+    totalBazar -
     (separate
       ? 0
       : sumFor(

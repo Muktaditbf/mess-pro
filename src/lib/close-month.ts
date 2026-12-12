@@ -122,6 +122,9 @@ export async function closeFinishedMonths() {
       monthId: m.id,
       result: outcome.ok ? "closed" : outcome.error,
     });
+    // Waiting entries are normal (it retries tomorrow); anything else needs a person, so make it show in the logs.
+    if (!outcome.ok && outcome.error !== "pending_entries")
+      console.error(`month ${m.id} could not close: ${outcome.error}`);
   }
   return results;
 }

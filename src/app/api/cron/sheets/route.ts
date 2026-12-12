@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { cronRefusal } from "@/lib/cron";
 import {
   checkConnectedSheets,
   previewTruthSync,
@@ -12,14 +12,8 @@ import {
  * with the header `x-cron-secret: <CRON_SECRET>` (see docs/SELF-HOSTING.md).
  */
 export async function POST(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret)
-    return Response.json({ error: "CRON_SECRET is not set" }, { status: 503 });
-  const given = Buffer.from(request.headers.get("x-cron-secret") ?? "");
-  const expected = Buffer.from(secret);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const refused = cronRefusal(request);
+  if (refused) return refused;
   // Review before switching a mess to its own sheet layout: ?preview=<month id>[&tab=<tab title>] changes nothing.
   const preview = request.nextUrl.searchParams.get("preview");
   if (preview) {

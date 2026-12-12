@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/drawer";
 import { formatCount, formatDate, formatTime } from "@/lib/format";
 import { isLocked, type Cutoffs } from "@/lib/meals/cutoff";
+import { withEdits, type MealEdits } from "@/lib/meals/edits";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +45,26 @@ export type SheetProps = {
   now: string;
 };
 
-export function MealSheet(props: SheetProps) {
+export function MealSheet(serverProps: SheetProps) {
   const t = useTranslations("mealsPage");
+  // A manager's taps change cells and totals at once; members' taps are requests, so their totals wait.
+  const [edits, setEdits] = useState<MealEdits>({});
+  const props = serverProps.isManager
+    ? { ...serverProps, ...withEdits(serverProps, edits) }
+    : serverProps;
+  const onEdit = (
+    memberId: string,
+    date: string,
+    meal: "breakfast" | "dinner",
+    choice: { value: number; guests: number } | null,
+  ) =>
+    setEdits((all) => {
+      const key = `${memberId}|${date}`;
+      const day = { ...all[key] };
+      if (choice) day[meal] = choice;
+      else delete day[meal];
+      return { ...all, [key]: day };
+    });
   // "totals": one number per person per day, like a hand-kept sheet; "sheet": breakfast/dinner marks.
   const [view, setView] = useState<"totals" | "sheet" | "person">("totals");
   const [selected, setSelected] = useState<{
@@ -118,6 +137,7 @@ export function MealSheet(props: SheetProps) {
         {...props}
         selected={selected}
         onClose={() => setSelected(null)}
+        onEdit={onEdit}
       />
     </section>
   );
@@ -493,9 +513,16 @@ function CellEditor({
   grid,
   isManager,
   cutoffs,
+  onEdit,
 }: SheetProps & {
   selected: { memberId: string; date: string } | null;
   onClose: () => void;
+  onEdit: (
+    memberId: string,
+    date: string,
+    meal: "breakfast" | "dinner",
+    choice: { value: number; guests: number } | null,
+  ) => void;
 }) {
   const locale = useLocale();
   const cell = selected ? grid[selected.memberId]?.[selected.date] : undefined;
@@ -533,6 +560,9 @@ function CellEditor({
                     !isManager && isLocked(selected.date, meal, cutoffs, now)
                   }
                   target={selected}
+                  onChange={(choice) =>
+                    onEdit(selected.memberId, selected.date, meal, choice)
+                  }
                 />
               ))}
             </div>

@@ -10,12 +10,10 @@ import {
   Users,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
-import { setMealDay } from "@/actions/meals";
+import { useState } from "react";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
 import { Button } from "@/components/ui/button";
-import { attempt } from "@/lib/errors";
+import { useMealSave, type MealChoice } from "@/components/use-meal-save";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -61,20 +59,14 @@ export function TodayMeals({
 }) {
   const t = useTranslations("today.meals");
   const tw = useTranslations("whatsapp");
-  const te = useTranslations("errors");
   const locale = useLocale();
-  const [open, setOpen] = useState<{ date: string; meal: Meal } | null>(null);
-  const [draft, setDraft] = useState({ value: 1, guests: 0 });
   const [sent, setSent] = useState<MealUpdate[]>([]);
-  const [saving, start] = useTransition();
 
   // What each card shows: an open request wins (it's what the member asked for).
   const shown = (s: MealState) => ({
     value: s.asked?.value ?? s.value,
     guests: s.asked?.guests ?? s.guests,
   });
-  const day = (date: string) => days.find((d) => d.date === date)!;
-  const selected = open && day(open.date).meals[open.meal];
 
   const words = {
     title: tw("title"),
@@ -104,53 +96,21 @@ export function TodayMeals({
       words,
     );
   /**
-   * With the mess's group link: copy the message and open the group, where the person pastes and sends it
-   * (WhatsApp can't put text into a group from a link, and nothing is sent for them). Without one: WhatsApp
-   * opens with the message ready and they pick the chat. Both start in the tap itself, so no popup blocker stops it.
+   * WhatsApp opens with the message already typed and the person picks the mess group (it's at the top of their
+   * chats). A group's invite link can't carry text, so opening it left the message box empty (2026-12-12).
+   * The message is also copied, in case WhatsApp drops it. Starts in the tap itself, so no popup blocker stops it.
    */
   const sendToGroup = (text: string) => {
-    if (!groupLink) {
-      window.open(whatsappShareLink(text), "_blank", "noopener");
-      return;
-    }
-    navigator.clipboard
-      ?.writeText(text)
-      .then(() => toast.success(tw("copied")))
-      .catch(() => toast.error(tw("notCopied")));
-    window.open(groupLink, "_blank", "noopener");
+    void navigator.clipboard?.writeText(text).catch(() => {});
+    window.open(whatsappShareLink(text), "_blank", "noopener");
   };
   const share = () => sendToGroup(message());
 
-  const openCard = (date: string, meal: Meal) => {
-    setDraft(shown(day(date).meals[meal]));
-    setOpen({ date, meal });
-  };
-  const save = () => {
-    if (!open || !selected) return;
-    const { date, meal } = open;
-    start(async () => {
-      const result = await attempt(() =>
-        setMealDay(memberId, date, meal, draft.value, draft.guests),
-      );
-      if (!result.ok) {
-        toast.error(te(result.error));
-        return;
-      }
-      const update = { date, meal, ...draft };
-      setSent((prev) => [
-        ...prev.filter((u) => !(u.date === date && u.meal === meal)),
-        update,
-      ]);
-      setOpen(null);
-      toast.success(result.pending ? t("sent") : t("saved"), {
-        action: {
-          label: tw("send"),
-          onClick: () =>
-            sendToGroup(mealUpdateText(memberName, [update], words)),
-        },
-      });
-    });
-  };
+  const remember = (date: string, meal: Meal, choice: MealChoice) =>
+    setSent((prev) => [
+      ...prev.filter((u) => !(u.date === date && u.meal === meal)),
+      { date, meal, ...choice },
+    ]);
 
   return (
     <section aria-label={t("label")} className="flex flex-col gap-5">
@@ -166,61 +126,19 @@ export function TodayMeals({
             <span aria-hidden className="h-px flex-1 bg-line" />
           </h2>
           <div className="grid grid-cols-2 gap-3">
-            {(["breakfast", "dinner"] as const).map((meal) => {
-              const s = d.meals[meal];
-              const v = shown(s);
-              const Icon = ICON[meal];
-              const blocked = s.locked && !isManager;
-              const title = t(`${d.which}Card`, { meal: t(meal) });
-              return (
-                <button
-                  key={meal}
-                  type="button"
-                  disabled={blocked}
-                  onClick={() => openCard(d.date, meal)}
-                  className="group flex min-h-[132px] flex-col gap-3 rounded-tile border border-line bg-surface p-4 text-left shadow-raised transition-transform duration-150 ease-settle active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-80 motion-reduce:transition-none"
-                >
-                  <span className="flex items-center justify-between">
-                    <span
-                      className={cn(
-                        "flex size-10 items-center justify-center rounded-2xl bg-tone-soft",
-                        meal === "breakfast" ? "text-sun" : "text-moon",
-                      )}
-                    >
-                      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-                    </span>
-                    {blocked ? (
-                      <Lock className="size-5 text-ink-muted" aria-hidden />
-                    ) : (
-                      <MealSwitch value={v.value} />
-                    )}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[16px] leading-snug font-semibold">
-                      {title}
-                    </span>
-                    <span className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-ink-muted">
-                      <StateWord value={v.value} />
-                      <span aria-hidden>·</span>
-                      <span>
-                        {t("guestCount", {
-                          count: formatCount(v.guests, locale),
-                        })}
-                      </span>
-                    </span>
-                    {s.asked ? (
-                      <span className="text-[12px] font-semibold text-ink">
-                        {t("waiting")}
-                      </span>
-                    ) : s.regular && !s.locked ? (
-                      <span className="text-[12px] text-ink-muted">
-                        {t("regularNote", { time: lockTimes[meal] })}
-                      </span>
-                    ) : null}
-                  </span>
-                </button>
-              );
-            })}
+            {(["breakfast", "dinner"] as const).map((meal) => (
+              <TodayTile
+                key={meal}
+                meal={meal}
+                date={d.date}
+                title={t(`${d.which}Card`, { meal: t(meal) })}
+                state={d.meals[meal]}
+                memberId={memberId}
+                isManager={isManager}
+                lockTime={lockTimes[meal]}
+                onSaved={(choice) => remember(d.date, meal, choice)}
+              />
+            ))}
           </div>
         </div>
       ))}
@@ -246,103 +164,194 @@ export function TodayMeals({
           </a>
         )}
       </div>
+    </section>
+  );
+}
+
+/**
+ * One meal tile. The switch turns the meal on or off at once; the rest of the tile opens half and guests. Both
+ * show the change straight away and save it in the background (useMealSave); members' changes go for approval.
+ */
+function TodayTile({
+  meal,
+  date,
+  title,
+  state: s,
+  memberId,
+  isManager,
+  lockTime,
+  onSaved,
+}: {
+  meal: Meal;
+  date: string;
+  title: string;
+  state: MealState;
+  memberId: string;
+  isManager: boolean;
+  lockTime: string;
+  onSaved: (choice: MealChoice) => void;
+}) {
+  const t = useTranslations("today.meals");
+  const locale = useLocale();
+  const { state: v, update } = useMealSave({
+    target: { memberId, date },
+    meal,
+    value: s.asked?.value ?? s.value,
+    guests: s.asked?.guests ?? s.guests,
+    onSaved,
+  });
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(v);
+  const Icon = ICON[meal];
+  const blocked = s.locked && !isManager;
+  const on = v.value > 0;
+
+  return (
+    <div
+      data-meal={meal}
+      className="relative flex min-h-[132px] flex-col rounded-tile border border-line bg-surface shadow-raised"
+    >
+      <button
+        type="button"
+        disabled={blocked}
+        onClick={() => {
+          setDraft(v);
+          setOpen(true);
+        }}
+        className="flex flex-1 flex-col gap-3 rounded-tile p-4 text-left transition-transform duration-150 ease-settle active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-80 motion-reduce:transition-none"
+      >
+        <span
+          className={cn(
+            "flex size-10 items-center justify-center rounded-2xl bg-tone-soft",
+            meal === "breakfast" ? "text-sun" : "text-moon",
+          )}
+        >
+          <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[16px] leading-snug font-semibold">
+            {title}
+          </span>
+          <span className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-ink-muted">
+            <StateWord value={v.value} />
+            <span aria-hidden>·</span>
+            <span>
+              {t("guestCount", { count: formatCount(v.guests, locale) })}
+            </span>
+          </span>
+          {s.asked ? (
+            <span className="text-[12px] font-semibold text-ink">
+              {t("waiting")}
+            </span>
+          ) : s.regular && !s.locked ? (
+            <span className="text-[12px] text-ink-muted">
+              {t("regularNote", { time: lockTime })}
+            </span>
+          ) : null}
+        </span>
+      </button>
+      {blocked ? (
+        <Lock
+          className="absolute top-6 right-5 size-5 text-ink-muted"
+          aria-hidden
+        />
+      ) : (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={title}
+          onClick={() => update({ value: on ? 0 : 1 })}
+          className="absolute top-3 right-3 flex h-11 w-14 items-center justify-center rounded-full"
+        >
+          <MealSwitch value={v.value} />
+        </button>
+      )}
 
       <ResponsiveSheet
-        open={!!open}
-        onOpenChange={(next) => !next && setOpen(null)}
-        title={
-          open ? t(`${day(open.date).which}Card`, { meal: t(open.meal) }) : ""
-        }
+        open={open}
+        onOpenChange={(next) => !next && setOpen(false)}
+        title={title}
       >
-        {open && selected && (
-          <div className="flex flex-col gap-5">
-            <div
-              role="radiogroup"
-              aria-label={t(open.meal)}
-              className="grid grid-cols-3 gap-2"
-            >
-              {(
-                [
-                  [1, "on"],
-                  [0.5, "half"],
-                  [0, "off"],
-                ] as const
-              ).map(([value, key]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.value === value}
-                  onClick={() => setDraft((d) => ({ ...d, value }))}
-                  className="h-14 rounded-[14px] border-2 border-line text-[16px] font-semibold transition-colors aria-checked:border-ink aria-checked:bg-night aria-checked:text-on-night"
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[16px] font-medium">{t("guests")}</span>
-              <span className="flex items-center gap-3">
-                <button
-                  type="button"
-                  aria-label={t("removeGuest", { meal: t(open.meal) })}
-                  disabled={draft.guests === 0}
-                  onClick={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      guests: Math.max(0, d.guests - 1),
-                    }))
-                  }
-                  className="flex size-11 items-center justify-center rounded-full bg-accent disabled:opacity-40"
-                >
-                  <Minus className="size-4" aria-hidden />
-                </button>
-                <span
-                  aria-live="polite"
-                  className="w-8 text-center font-heading text-[20px] font-semibold tabular-nums"
-                >
-                  {formatCount(draft.guests, locale)}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t("addGuest", { meal: t(open.meal) })}
-                  disabled={draft.guests >= 20}
-                  onClick={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      guests: Math.min(20, d.guests + 1),
-                    }))
-                  }
-                  className="flex size-11 items-center justify-center rounded-full bg-accent disabled:opacity-40"
-                >
-                  <Plus className="size-4" aria-hidden />
-                </button>
-              </span>
-            </div>
-            <p className="text-[14px] text-ink-muted">
-              {selected.locked
-                ? t("lockedAt", { time: lockTimes[open.meal] })
-                : t("locksAt", { time: lockTimes[open.meal] })}
-              {!isManager && ` ${t("needsApproval")}`}
-            </p>
-            <Button
-              onClick={save}
-              disabled={
-                saving ||
-                (draft.value === shown(selected).value &&
-                  draft.guests === shown(selected).guests)
-              }
-            >
-              {saving
-                ? t("saving")
-                : isManager
-                  ? t("save")
-                  : t("sendForApproval")}
-            </Button>
+        <div className="flex flex-col gap-5">
+          <div
+            role="radiogroup"
+            aria-label={t(meal)}
+            className="grid grid-cols-3 gap-2"
+          >
+            {(
+              [
+                [1, "on"],
+                [0.5, "half"],
+                [0, "off"],
+              ] as const
+            ).map(([value, key]) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={draft.value === value}
+                onClick={() => setDraft((d) => ({ ...d, value }))}
+                className="h-14 rounded-[14px] border-2 border-line text-[16px] font-semibold transition-colors aria-checked:border-ink aria-checked:bg-night aria-checked:text-on-night"
+              >
+                {t(key)}
+              </button>
+            ))}
           </div>
-        )}
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[16px] font-medium">{t("guests")}</span>
+            <span className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label={t("removeGuest", { meal: t(meal) })}
+                disabled={draft.guests === 0}
+                onClick={() =>
+                  setDraft((d) => ({ ...d, guests: Math.max(0, d.guests - 1) }))
+                }
+                className="flex size-11 items-center justify-center rounded-full bg-accent disabled:opacity-40"
+              >
+                <Minus className="size-4" aria-hidden />
+              </button>
+              <span
+                aria-live="polite"
+                className="w-8 text-center font-heading text-[20px] font-semibold tabular-nums"
+              >
+                {formatCount(draft.guests, locale)}
+              </span>
+              <button
+                type="button"
+                aria-label={t("addGuest", { meal: t(meal) })}
+                disabled={draft.guests >= 20}
+                onClick={() =>
+                  setDraft((d) => ({
+                    ...d,
+                    guests: Math.min(20, d.guests + 1),
+                  }))
+                }
+                className="flex size-11 items-center justify-center rounded-full bg-accent disabled:opacity-40"
+              >
+                <Plus className="size-4" aria-hidden />
+              </button>
+            </span>
+          </div>
+          <p className="text-[14px] text-ink-muted">
+            {s.locked
+              ? t("lockedAt", { time: lockTime })
+              : t("locksAt", { time: lockTime })}
+            {!isManager && ` ${t("needsApproval")}`}
+          </p>
+          <Button
+            onClick={() => {
+              update(draft, true);
+              setOpen(false);
+            }}
+            disabled={draft.value === v.value && draft.guests === v.guests}
+          >
+            {isManager ? t("save") : t("sendForApproval")}
+          </Button>
+        </div>
       </ResponsiveSheet>
-    </section>
+    </div>
   );
 }
 

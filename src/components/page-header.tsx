@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { SearchButton } from "@/components/search";
 import { SiteControls } from "@/components/site-controls";
 
@@ -24,7 +25,8 @@ export function PageHeader({
         {subtitle && <p className="text-[15px] text-ink-muted">{subtitle}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-1 print:hidden">
-        <SearchButton className="lg:hidden" />
+        <SearchButton />
+        <NotificationsBell />
         <SiteControls />
         <span
           role="img"

@@ -61,7 +61,7 @@ export async function MonthOverview({
         >
           {t("glance")}
         </h2>
-        <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {glance.map((f) => (
             <div
               key={f.label}
@@ -83,7 +83,7 @@ export async function MonthOverview({
           >
             {t("mine")}
           </h2>
-          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4">
             {mine.map((f) => (
               <div
                 key={f.label}

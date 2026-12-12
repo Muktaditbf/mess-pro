@@ -23,14 +23,13 @@ const workedExample: LedgerInput = {
     { id: "C", daysStayed: 30, meals: 30, openingBalance: 0 },
     { id: "D", daysStayed: 15, meals: 20, openingBalance: 0 },
   ],
-  bazar: [
-    { amount: tk(6000), paidBy: null },
-    { amount: tk(1000), paidBy: "B" },
-  ],
+  // B bought ৳1,000 of the bazar with their own money: that's a linked deposit for B, and mess-cash bazar.
+  bazar: [{ amount: tk(6000) }, { amount: tk(1000) }],
   bills: [{ amount: tk(10500), paidBy: null }],
   deposits: [
     { memberId: "A", amount: tk(6000), type: "deposit" },
     { memberId: "B", amount: tk(4000), type: "deposit" },
+    { memberId: "B", amount: tk(1000), type: "deposit" },
     { memberId: "C", amount: tk(5000), type: "deposit" },
     { memberId: "D", amount: tk(3000), type: "deposit" },
   ],
@@ -114,7 +113,7 @@ describe("edge cases", () => {
   it("leaves bazar unallocated when nobody ate", () => {
     const r = computeLedger({
       members: [{ id: "A", daysStayed: 30, meals: 0, openingBalance: 0 }],
-      bazar: [{ amount: tk(500), paidBy: null }],
+      bazar: [{ amount: tk(500) }],
       bills: [],
       deposits: [{ memberId: "A", amount: tk(1000), type: "deposit" }],
     });
@@ -177,11 +176,13 @@ describe("edge cases", () => {
       deposits: [],
     };
     expect(() =>
-      computeLedger({ ...base, bazar: [{ amount: 100, paidBy: "Z" }] }),
+      computeLedger({
+        ...base,
+        bazar: [],
+        bills: [{ amount: 100, paidBy: "Z" }],
+      }),
     ).toThrow();
-    expect(() =>
-      computeLedger({ ...base, bazar: [{ amount: 0, paidBy: null }] }),
-    ).toThrow();
+    expect(() => computeLedger({ ...base, bazar: [{ amount: 0 }] })).toThrow();
     expect(() =>
       computeLedger({
         ...base,
@@ -236,7 +237,6 @@ describe("balance invariant (randomised)", () => {
         members,
         bazar: Array.from({ length: rand(30) }, () => ({
           amount: 1 + rand(500000),
-          paidBy: who(),
         })),
         bills: Array.from({ length: rand(6) }, () => ({
           amount: 1 + rand(2000000),
@@ -263,7 +263,7 @@ describe("half meals", () => {
         { id: "A", daysStayed: 30, meals: 1.5, openingBalance: 0 },
         { id: "B", daysStayed: 30, meals: 0.5, openingBalance: 0 },
       ],
-      bazar: [{ amount: tk(100), paidBy: null }],
+      bazar: [{ amount: tk(100) }],
       bills: [],
       deposits: [],
     });
@@ -281,7 +281,7 @@ describe("half meals", () => {
         meals: m,
         openingBalance: 0,
       })),
-      bazar: [{ amount: tk(13190), paidBy: null }],
+      bazar: [{ amount: tk(13190) }],
       bills: [],
       deposits: [],
     });
@@ -397,7 +397,7 @@ describe("bills collected separately", () => {
         { id: "A", daysStayed: 30, meals: 10, openingBalance: 0 },
         { id: "B", daysStayed: 30, meals: 10, openingBalance: 0 },
       ],
-      bazar: [{ amount: tk(1000), paidBy: null }],
+      bazar: [{ amount: tk(1000) }],
       bills: [{ amount: tk(3840), paidBy: "A" }],
       deposits: [
         { memberId: "A", amount: tk(700), type: "deposit" },

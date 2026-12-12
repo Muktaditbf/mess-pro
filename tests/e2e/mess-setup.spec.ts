@@ -33,8 +33,17 @@ test("create a mess, invite someone, approve them", async ({ browser }) => {
     memberPage.getByText("Waiting for Nirala Mess to let you in."),
   ).toBeVisible();
 
+  // The manager's bell counts the request and leads to the Mess page.
+  await managerPage.goto("/en/today");
+  await managerPage
+    .getByRole("button", { name: "Notifications: 1 waiting" })
+    .click();
+  await managerPage
+    .getByRole("link", { name: /1 People asking to join/ })
+    .click();
+  await expect(managerPage).toHaveURL(/\/en\/mess$/);
+
   // The manager approves.
-  await managerPage.reload();
   await managerPage.getByRole("button", { name: "Approve" }).click();
   await expect(
     managerPage.getByText("Karim Hossain joined the mess"),

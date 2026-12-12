@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Moon,
   ReceiptText,
-  Send,
   Sheet,
   ShoppingBasket,
   Sunrise,
@@ -13,6 +12,7 @@ import {
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { ActivityList } from "@/components/activity-list";
+import { MadeBy } from "@/components/made-by";
 import { MealRequests } from "@/components/meal-requests";
 import { MonthOverview } from "@/components/month-overview";
 import { TodayMeals } from "@/components/today-meals";
@@ -31,7 +31,6 @@ import {
   formatTime,
 } from "@/lib/format";
 import { addDays, isLocked } from "@/lib/meals/cutoff";
-import { whatsappLink } from "@/lib/phone";
 import { monthKey } from "@/lib/data";
 import { pendingMealRequests } from "@/lib/meal-requests";
 import { loadReport } from "@/lib/report";
@@ -62,14 +61,10 @@ async function TodayContent({ locale }: { locale: string }) {
   const { supabase, member } = session;
   const { report, cutoffs, today, months } = await loadReport(session);
   const t = await getTranslations("today");
-  const bn = await getTranslations({
-    locale: "bn",
-    namespace: "today.cooking",
-  });
 
   const now = new Date();
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  const [{ data: myRows }, { data: duty }, { data: cook }, { data: messRow }] =
+  const [{ data: myRows }, { data: duty }, { data: messRow }] =
     await Promise.all([
       supabase
         .from("meals")
@@ -86,13 +81,6 @@ async function TodayContent({ locale }: { locale: string }) {
         .gte("date", today)
         .order("date")
         .limit(2)
-        .throwOnError(),
-      supabase
-        .from("mess_contacts")
-        .select("phone")
-        .eq("mess_id", member.messId)
-        .eq("is_cook", true)
-        .maybeSingle()
         .throwOnError(),
       supabase
         .from("messes")
@@ -138,14 +126,27 @@ async function TodayContent({ locale }: { locale: string }) {
     (a, r) => a + r.breakfast + r.guestBreakfast,
     0,
   );
+  // Tomorrow's count helps plan the bazar; on a month's last day tomorrow is in next month's report, so it's left out.
+  const tomorrow = addDays(today, 1);
+  const tomorrowRows =
+    tomorrow.slice(0, 7) === today.slice(0, 7)
+      ? Object.values(report.grid)
+          .map((g) => g[tomorrow])
+          .filter(Boolean)
+      : null;
+  const countFor = (meal: "breakfast" | "dinner", rows: typeof todayRows) =>
+    rows.reduce(
+      (a, r) =>
+        a +
+        (meal === "breakfast"
+          ? r.breakfast + r.guestBreakfast
+          : r.dinner + r.guestDinner),
+      0,
+    );
   const cookDinner = todayRows.reduce(
     (a, r) => a + r.dinner + r.guestDinner,
     0,
   );
-  const shareText = bn("shareText", {
-    breakfast: formatCount(cookBreakfast, "bn"),
-    dinner: formatCount(cookDinner, "bn"),
-  });
   // What a manager should look at: waiting entries, a finished month not closed yet, sheet edits, bills to collect.
   const { data: edits } = member.isManager
     ? await supabase
@@ -235,7 +236,7 @@ async function TodayContent({ locale }: { locale: string }) {
         initials={initials(member.displayName)}
       />
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-14">
+      <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,280px)] md:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-12">
         <div className="flex flex-col gap-8">
           <section
             aria-labelledby="balance-heading"
@@ -300,7 +301,7 @@ async function TodayContent({ locale }: { locale: string }) {
           />
 
           <nav aria-label={t("quick.label")}>
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 md:grid-cols-3 lg:grid-cols-6">
               {quick.map(({ href, label, icon: Icon }) => (
                 <li key={href + label}>
                   <Link
@@ -417,7 +418,9 @@ async function TodayContent({ locale }: { locale: string }) {
               })}
             </ul>
           </section>
+        </div>
 
+        <aside className="flex flex-col gap-8">
           <section aria-labelledby="cooking-heading">
             <div className="flex items-center justify-between gap-2">
               <h2
@@ -426,19 +429,14 @@ async function TodayContent({ locale }: { locale: string }) {
               >
                 {t("cooking.heading")}
               </h2>
-              <a
-                href={
-                  cook
-                    ? whatsappLink(cook.phone, shareText)
-                    : `https://wa.me/?text=${encodeURIComponent(shareText)}`
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="-mr-3 flex h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition-colors hover:bg-accent"
-              >
-                <Send className="size-4" strokeWidth={1.75} aria-hidden />
-                {t("cooking.send")}
-              </a>
+              {tomorrowRows && (
+                <span className="flex text-[13px] font-medium text-ink-muted">
+                  <span className="w-16 text-right">{t("cooking.today")}</span>
+                  <span className="w-20 text-right">
+                    {t("cooking.tomorrow")}
+                  </span>
+                </span>
+              )}
             </div>
             <ul className="mt-2 divide-y divide-line border-y border-line">
               {(
@@ -456,9 +454,19 @@ async function TodayContent({ locale }: { locale: string }) {
                   <span className="flex-1 text-[16px]">
                     {t(`meals.${meal}`)}
                   </span>
-                  <span className="font-heading text-[22px] font-semibold tabular-nums">
+                  <span
+                    className={cn(
+                      "font-heading text-[22px] font-semibold tabular-nums",
+                      tomorrowRows && "w-16 text-right",
+                    )}
+                  >
                     {formatCount(count, locale)}
                   </span>
+                  {tomorrowRows && (
+                    <span className="w-20 text-right font-heading text-[18px] text-ink-muted tabular-nums">
+                      {formatCount(countFor(meal, tomorrowRows), locale)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -516,9 +524,6 @@ async function TodayContent({ locale }: { locale: string }) {
               )}
             </ul>
           </section>
-        </div>
-
-        <aside className="flex flex-col gap-8">
           <section aria-labelledby="balances-heading">
             <div className="flex items-center justify-between gap-2">
               <h2
@@ -596,6 +601,7 @@ async function TodayContent({ locale }: { locale: string }) {
           </section>
         </aside>
       </div>
+      <MadeBy label={t("madeBy")} />
     </div>
   );
 }

@@ -43,21 +43,14 @@ export default async function CostsPage({
           const money = (p: number) => formatTaka(p, locale);
           const counted = report.bazar.filter((b) => b.status === "approved");
           const days = new Set(counted.map((b) => b.date)).size;
-          // Per shopper: trips, and an equal share of each trip's cost (QA 02: a shared trip was counted in full for each).
-          const byShopper = new Map<
-            string,
-            { trips: number; amount: number }
-          >();
+          // Trips per shopper (no amounts: the owner asked to leave money out of this list, 2026-12-12).
+          const trips = new Map<string, number>();
           for (const b of report.bazar.filter((b) => b.status !== "rejected"))
-            for (const id of b.shopperIds) {
-              const row = byShopper.get(id) ?? { trips: 0, amount: 0 };
-              row.trips += 1;
-              row.amount += Math.round(b.amount / b.shopperIds.length);
-              byShopper.set(id, row);
-            }
-          const shoppers = [...byShopper.entries()]
-            .map(([id, row]) => ({ id, name: names[id] ?? "", ...row }))
-            .sort((a, b) => b.trips - a.trips || b.amount - a.amount);
+            for (const id of b.shopperIds)
+              trips.set(id, (trips.get(id) ?? 0) + 1);
+          const shoppers = [...trips.entries()]
+            .map(([id, trips]) => ({ id, name: names[id] ?? "", trips }))
+            .sort((a, b) => b.trips - a.trips || a.name.localeCompare(b.name));
           const dutyDays = Array.from({ length: 14 }, (_, i) =>
             addDays(today, i),
           );
@@ -120,9 +113,6 @@ export default async function CostsPage({
                     >
                       {t("shoppers")}
                     </h2>
-                    <p className="mt-1 text-[15px] text-ink-muted">
-                      {t("shoppersHint")}
-                    </p>
                     {shoppers.length === 0 ? (
                       <p className="mt-2 text-[15px] text-ink-muted">
                         {t("noShoppers")}
@@ -140,12 +130,6 @@ export default async function CostsPage({
                             >
                               {t("tripsColumn")}
                             </th>
-                            <th
-                              scope="col"
-                              className="py-2 text-right font-medium"
-                            >
-                              {t("spent")}
-                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -159,9 +143,6 @@ export default async function CostsPage({
                               </th>
                               <td className="py-3 text-right tabular-nums">
                                 {formatCount(s.trips, locale)}
-                              </td>
-                              <td className="py-3 text-right tabular-nums">
-                                {money(s.amount)}
                               </td>
                             </tr>
                           ))}

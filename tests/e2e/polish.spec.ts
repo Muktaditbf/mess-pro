@@ -187,12 +187,48 @@ test("every accent colour keeps text readable in both themes, and the choice is 
     }
   }
 
+  // The theme presets bring their own colours (and set light or dark themselves).
+  for (const [theme, scheme] of [
+    ["pearl", "light"],
+    ["emerald", "light"],
+    ["midnight", "dark"],
+  ] as const) {
+    await manager.emulateMedia({ colorScheme: scheme });
+    for (const path of ["/en/today", "/en/money/balances", "/en/meals/sheet"]) {
+      await manager.goto(path);
+      await manager.evaluate((t) => {
+        document.documentElement.setAttribute("data-theme", t);
+        document.documentElement.removeAttribute("data-accent");
+      }, theme);
+      await expect(manager.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectAccessible(manager, `${theme} ${path}`);
+    }
+  }
+
   // Choosing from the Appearance menu sticks across pages and reloads.
   await manager.emulateMedia({ colorScheme: "light" });
   await manager.goto("/en/today");
-  await manager.getByRole("button", { name: "Appearance" }).click();
+  const menu = manager.getByRole("button", { name: "Appearance" });
+  await menu.click();
   await manager.getByRole("radio", { name: "Blue" }).click();
   await expect(manager.locator("html")).toHaveAttribute("data-accent", "blue");
   await manager.goto("/en/meals");
+  await expect(manager.locator("html")).toHaveAttribute("data-accent", "blue");
+  await menu.click();
+  await manager.getByRole("radio", { name: "Midnight Gold" }).click();
+  await expect(manager.locator("html")).toHaveAttribute(
+    "data-theme",
+    "midnight",
+  );
+  await expect(manager.locator("html")).toHaveClass(/dark/);
+  await manager.reload();
+  await expect(manager.locator("html")).toHaveAttribute(
+    "data-theme",
+    "midnight",
+  );
+  await expect(manager.locator("html")).not.toHaveAttribute("data-accent");
+  await menu.click();
+  await manager.getByRole("radio", { name: "Aurora" }).click();
+  await expect(manager.locator("html")).not.toHaveAttribute("data-theme");
   await expect(manager.locator("html")).toHaveAttribute("data-accent", "blue");
 });

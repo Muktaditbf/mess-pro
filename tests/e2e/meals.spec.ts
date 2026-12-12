@@ -30,9 +30,22 @@ test("a member asks to switch tomorrow's dinner off; it changes once a manager a
   await expect(
     card().getByText("Waiting for a manager to approve"),
   ).toBeVisible();
+  // The member's own bell shows it is still waiting.
+  await other.getByRole("button", { name: "Notifications: 1 waiting" }).click();
+  await expect(
+    other.getByRole("link", { name: /1 Your meal changes/ }),
+  ).toBeVisible();
+  await other.keyboard.press("Escape");
 
-  // The manager approves it on Today.
+  // The manager approves it on Today; the bell counts it until then.
   await manager.goto("/en/today");
+  await manager
+    .getByRole("button", { name: "Notifications: 1 waiting" })
+    .click();
+  await expect(
+    manager.getByRole("link", { name: /1 Meal changes to approve/ }),
+  ).toBeVisible();
+  await manager.keyboard.press("Escape");
   const requests = manager.getByRole("region", {
     name: "Meal changes to approve",
   });
@@ -141,7 +154,7 @@ test("regular meals can be switched off", async ({ page }) => {
   );
 });
 
-test("Send on WhatsApp copies the meal update and opens the mess's group link", async ({
+test("Send on WhatsApp opens WhatsApp with the meal update already typed (even when the mess has a group link)", async ({
   browser,
 }) => {
   const { manager } = await messWithTwo(browser);
@@ -160,18 +173,70 @@ test("Send on WhatsApp copies the meal update and opens the mess's group link", 
   // Don't load WhatsApp itself in tests.
   await manager
     .context()
-    .route("https://chat.whatsapp.com/**", (r) => r.fulfill({ body: "group" }));
+    .route("https://api.whatsapp.com/**", (r) => r.fulfill({ body: "wa" }));
   await manager.goto("/en/today");
   const [popup] = await Promise.all([
     manager.waitForEvent("popup"),
     manager.getByRole("button", { name: "Send on WhatsApp" }).click(),
   ]);
-  await popup.waitForURL(/chat\.whatsapp\.com/);
-  expect(popup.url()).toBe(group);
-  await expect(
-    manager.getByText("Message copied. Paste it in the group and send."),
-  ).toBeVisible();
+  await popup.waitForURL(/api\.whatsapp\.com\/send/);
+  // A group invite link can't carry text, so WhatsApp opens with the message typed and the person picks the group.
+  const typed = new URL(popup.url()).searchParams.get("text") ?? "";
+  expect(typed).toContain("*Meal Update*");
+  expect(typed).toContain("👤 Rafi Ahmed");
+  // Also copied, in case WhatsApp drops it.
   const copied = await manager.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain("*Meal Update*");
-  expect(copied).toContain("👤 Rafi Ahmed");
+  expect(copied).toBe(typed);
+});
+
+test("meal taps show at once, before the server answers (Today and the meal sheet)", async ({
+  browser,
+}) => {
+  const { manager } = await messWithTwo(browser);
+  // Every save takes 3 s to answer: the screen must not wait for it.
+  await manager.route("**/*", async (route) => {
+    if (
+      route.request().method() === "POST" &&
+      route.request().headers()["next-action"]
+    )
+      await new Promise((r) => setTimeout(r, 3_000));
+    await route.fallback();
+  });
+
+  await manager.goto("/en/today");
+  const dinner = manager.getByRole("switch", { name: /^Tomorrow.s Dinner/ });
+  await expect(dinner).toHaveAttribute("aria-checked", "true");
+  await dinner.click();
+  await expect(dinner).toHaveAttribute("aria-checked", "false", {
+    timeout: 500,
+  });
+  await expect(
+    manager
+      .getByRole("button", { name: /^Tomorrow.s Dinner/ })
+      .getByText("Off", { exact: true }),
+  ).toBeVisible({ timeout: 500 });
+  // …and it is really saved.
+  await manager.waitForTimeout(3_800);
+  await manager.unrouteAll({ behavior: "wait" });
+  await manager.reload();
+  await expect(dinner).toHaveAttribute("aria-checked", "false");
+
+  await manager.route("**/*", async (route) => {
+    if (
+      route.request().method() === "POST" &&
+      route.request().headers()["next-action"]
+    )
+      await new Promise((r) => setTimeout(r, 3_000));
+    await route.fallback();
+  });
+  await manager.goto("/en/meals/sheet");
+  const total = manager.locator("tfoot td").last();
+  const before = Number(await total.innerText());
+  await manager
+    .getByRole("region", { name: "Meal sheet" })
+    .getByRole("button", { name: /^Karim Hossain, .*breakfast on/ })
+    .first()
+    .click();
+  await manager.getByRole("button", { name: /^Breakfast / }).click();
+  await expect(total).toHaveText(String(before - 1), { timeout: 500 });
 });

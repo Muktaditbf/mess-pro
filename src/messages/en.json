@@ -10,7 +10,8 @@
     "meals": "Meals",
     "money": "Money",
     "mess": "Mess",
-    "add": "Add"
+    "add": "Add",
+    "activity": "Activity"
   },
   "add": {
     "title": "Add",
@@ -36,7 +37,24 @@
     "appearance": "Appearance",
     "themeLabel": "Theme",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "bell": {
+      "label": "Notifications",
+      "labelCount": "Notifications: {count} waiting",
+      "headingManager": "Waiting for you",
+      "headingMember": "Your changes waiting",
+      "none": "Nothing waiting. All caught up.",
+      "mealsToApprove": "Meal changes to approve",
+      "entriesToApprove": "Bazar and deposits to approve",
+      "joins": "People asking to join",
+      "myMeals": "Your meal changes",
+      "myEntries": "Your bazar and deposits"
+    },
+    "styleLabel": "Style",
+    "style_aurora": "Aurora",
+    "style_pearl": "Pearl Azure",
+    "style_emerald": "Emerald",
+    "style_midnight": "Midnight Gold"
   },
   "today": {
     "title": "Today",
@@ -68,16 +86,14 @@
       "tomorrowCard": "Tomorrow’s {meal}",
       "guestCount": "{count} guests",
       "regularNote": "Regular meal: counts at {time} unless you change it",
-      "saved": "Saved",
       "needsApproval": "A manager approves your change.",
       "save": "Save",
-      "saving": "Saving…",
       "sendForApproval": "Send for approval"
     },
     "cooking": {
-      "heading": "Cooking today",
-      "send": "Send to cook",
-      "shareText": "আজকের মিল: সকালের মিল {breakfast} জন, রাতের মিল {dinner} জন।"
+      "heading": "Cooking",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
     },
     "bazar": {
       "heading": "Bazar duty",
@@ -137,7 +153,8 @@
     "week": {
       "heading": "My next 7 days",
       "change": "Change"
-    }
+    },
+    "madeBy": "Made by"
   },
   "common": {
     "save": "Save",
@@ -313,7 +330,7 @@
     "contactsHint": "Numbers everyone in the mess may need.",
     "contactName": "Whose number",
     "phone": "Phone",
-    "isCook": "This is our cook (\"Send to cook\" goes here)",
+    "isCook": "This is our cook",
     "addContact": "Add number",
     "contactAdded": "Number added",
     "removeContact": "Remove {name}",
@@ -919,11 +936,9 @@
     "trips": "Bazar trips",
     "perDay": "Per bazar day",
     "shoppers": "Who did the bazar",
-    "shoppersHint": "A trip several people made together is split equally between them.",
     "noShoppers": "No bazar yet this month.",
     "person": "Person",
-    "tripsColumn": "Trips",
-    "spent": "Bought"
+    "tripsColumn": "Trips"
   },
   "billsPage": {
     "pooled": "Bills are paid from the meal money in this mess, so each person’s share comes off their balance (see Balances). A manager can change this in Settings."
@@ -947,9 +962,7 @@
     "date": "Date",
     "guests": "+{count} guests",
     "send": "Send on WhatsApp",
-    "openGroup": "Open the mess group",
-    "copied": "Message copied. Paste it in the group and send.",
-    "notCopied": "Couldn’t copy the message. Type it in the group."
+    "openGroup": "Open the mess group"
   },
   "guestView": {
     "title": "Guest view",

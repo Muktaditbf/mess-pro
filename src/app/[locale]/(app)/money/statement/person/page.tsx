@@ -152,7 +152,7 @@ async function MemberStatement({
         })}
 
         <KhataHeading>{t("payments")}</KhataHeading>
-        {deposits.length === 0 && g.bazarPaidOwn + g.billsPaidOwn === 0 && (
+        {deposits.length === 0 && g.billsPaidOwn === 0 && (
           <KhataLine>{t("none")}</KhataLine>
         )}
         {deposits.map((d) => (
@@ -162,11 +162,6 @@ async function MemberStatement({
             {money(d.amount)}
           </KhataLine>
         ))}
-        {g.bazarPaidOwn > 0 && (
-          <KhataLine>
-            {tm("bazar")}: {money(g.bazarPaidOwn)}
-          </KhataLine>
-        )}
         {!separate && g.billsPaidOwn > 0 && (
           <KhataLine>
             {tm("bills")}: {money(g.billsPaidOwn)}

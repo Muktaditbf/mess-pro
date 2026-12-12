@@ -29,8 +29,8 @@ const bangla = Hind_Siliguri({
   display: "swap",
 });
 
-// Sets the person's accent colour before the first paint, so there is no flash of the default.
-const accentScript = `try{var a=localStorage.getItem("mp-accent");if(a&&/^(green|blue|orange|mint)$/.test(a))document.documentElement.dataset.accent=a}catch(e){}`;
+// Sets the person's theme preset, or Aurora's accent colour, before the first paint, so there is no flash of the default.
+const accentScript = `try{var d=document.documentElement,t=localStorage.getItem("mp-theme"),a=localStorage.getItem("mp-accent");if(t&&/^(pearl|emerald|midnight)$/.test(t))d.dataset.theme=t;else if(a&&/^(green|blue|orange|mint)$/.test(a))d.dataset.accent=a}catch(e){}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

@@ -11,15 +11,9 @@ import {
   Sunrise,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import { setMealDay } from "@/actions/meals";
+import { useMealSave, type MealChoice } from "@/components/use-meal-save";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { attempt } from "@/lib/errors";
-
-/** value: 0 = off, 0.5 = half portion, 1 = full meal. */
-type State = { value: number; guests: number };
 
 type Props = {
   meal: "breakfast" | "dinner";
@@ -34,6 +28,8 @@ type Props = {
   target?: { memberId: string; date: string };
   /** A change this member asked for that waits for approval; the tile shows it with a note. */
   asked?: { value?: number; guests?: number };
+  /** Hears each change as it's shown (null = back to the saved value), so a screen can update its totals. */
+  onChange?: (choice: MealChoice | null) => void;
 };
 
 export function MealTile({
@@ -45,75 +41,27 @@ export function MealTile({
   locked = false,
   target,
   asked,
+  onChange,
 }: Props) {
   const t = useTranslations("today.meals");
-  const te = useTranslations("errors");
   const locale = useLocale();
   const waiting =
     asked && (asked.value !== undefined || asked.guests !== undefined);
-  const [state, setState] = useState<State>({
+  const { state, update: save } = useMealSave({
+    target,
+    meal,
     value: asked?.value ?? value,
     guests: asked?.guests ?? guests,
+    onChange,
   });
-  // Taps change the tile at once but are saved together: one request ~0.8 s after the last tap, never two at
-  // the same time (rapid on/off taps flooded the server and the Google Sheet sync, 2026-11-26).
-  const latest = useRef(state); // what the person chose last
-  const saved = useRef(state); // what the server has
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const busy = useRef(false);
-  const flush = async (): Promise<void> => {
-    timer.current = null;
-    if (!target || busy.current) return;
-    const next = latest.current;
-    if (
-      next.value === saved.current.value &&
-      next.guests === saved.current.guests
-    )
-      return;
-    busy.current = true;
-    const result = await attempt(() =>
-      setMealDay(target.memberId, target.date, meal, next.value, next.guests),
-    );
-    busy.current = false;
-    if (!result.ok) {
-      toast.error(te(result.error));
-      latest.current = saved.current;
-      setState(saved.current);
-      return;
-    }
-    saved.current = next;
-    if (result.pending) toast.success(t("sent"));
-    if (latest.current !== next) await flush(); // tapped again while saving
-  };
-  const flushOnClose = useRef(flush);
-  useEffect(() => {
-    flushOnClose.current = flush;
-  });
-  // Closing the sheet right after a tap still saves it.
-  useEffect(
-    () => () => {
-      if (timer.current) {
-        clearTimeout(timer.current);
-        void flushOnClose.current();
-      }
-    },
-    [],
-  );
   const on = state.value > 0;
 
   const mealName = t(meal);
   const MealIcon = meal === "breakfast" ? Sunrise : Moon;
   const StateIcon = on ? CircleCheck : CircleOff;
 
-  const update = (patch: Partial<State>) => {
-    if (locked) return;
-    navigator.vibrate?.(10);
-    const next = { ...latest.current, ...patch };
-    latest.current = next;
-    setState(next);
-    if (!target) return; // landing-page demo
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), 800);
+  const update = (patch: Partial<MealChoice>) => {
+    if (!locked) save(patch);
   };
 
   return (

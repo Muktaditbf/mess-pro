@@ -262,7 +262,7 @@ export function buildMonthReport(
       openingBalance: raw.openingBalances[m.id] ?? 0,
     })),
     // Bazar paid from someone's own money counts as mess cash here: their linked deposit carries the credit.
-    bazar: approvedBazar.map((b) => ({ amount: b.amount, paidBy: null })),
+    bazar: approvedBazar.map((b) => ({ amount: b.amount })),
     bills: raw.bills.map((b) => ({
       amount: b.amount,
       paidBy: b.paidBy,
