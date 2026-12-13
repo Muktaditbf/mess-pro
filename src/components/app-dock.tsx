@@ -15,13 +15,16 @@ import { Link, usePathname } from "@/i18n/navigation";
 
 type Destination = {
   href: string;
+  /** The section it lights up for, when that's wider than where it goes. */
+  section?: string;
   key: "today" | "meals" | "money" | "mess" | "activity";
   icon: LucideIcon;
 };
 
 const destinations: Destination[] = [
   { href: "/today", key: "today", icon: House },
-  { href: "/meals", key: "meals", icon: Soup },
+  // Meals opens the month sheet (the owner's wish, 2026-12-13); My meals is one tap away there.
+  { href: "/meals/sheet", section: "/meals", key: "meals", icon: Soup },
   { href: "/money", key: "money", icon: Wallet },
   { href: "/mess", key: "mess", icon: Users },
   { href: "/mess/activity", key: "activity", icon: History },
@@ -29,9 +32,10 @@ const destinations: Destination[] = [
 
 /** The page a path belongs to: the longest matching destination, so /mess/activity is Activity, not Mess. */
 function activeDestination(pathname: string) {
+  const root = (d: Destination) => d.section ?? d.href;
   return destinations
-    .filter((d) => pathname === d.href || pathname.startsWith(`${d.href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.key;
+    .filter((d) => pathname === root(d) || pathname.startsWith(`${root(d)}/`))
+    .sort((a, b) => root(b).length - root(a).length)[0]?.key;
 }
 
 /** The dock with the current page highlighted. Reads the URL, so the layout wraps it in <Suspense>. */

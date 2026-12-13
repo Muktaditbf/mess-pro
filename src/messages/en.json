@@ -6,7 +6,7 @@
   },
   "dock": {
     "label": "Main",
-    "today": "Today",
+    "today": "Overview",
     "meals": "Meals",
     "money": "Money",
     "mess": "Mess",
@@ -57,13 +57,12 @@
     "style_midnight": "Midnight Gold"
   },
   "today": {
-    "title": "Today",
+    "title": "Overview",
     "balance": {
       "heading": "Your balance",
-      "getsBack": "gets back",
+      "getsBack": "extra money",
       "owes": "owes",
-      "settled": "all settled",
-      "summary": "{meals} meals so far, meal rate {rate}"
+      "settled": "all settled"
     },
     "meals": {
       "label": "Your meals",
@@ -90,21 +89,22 @@
       "save": "Save",
       "sendForApproval": "Send for approval"
     },
-    "cooking": {
-      "heading": "Cooking",
-      "today": "Today",
-      "tomorrow": "Tomorrow"
+    "kitchen": {
+      "heading": "Kitchen",
+      "cookingToday": "Cooking today",
+      "cookingTomorrow": "Cooking tomorrow",
+      "bazarDuty": "Bazar duty"
     },
     "bazar": {
-      "heading": "Bazar duty",
       "today": "Today: {name}",
       "next": "Next: {name}, {date}"
     },
     "approvals": "{count, plural, one {# entry waiting for your approval} other {# entries waiting for your approval}}",
     "balances": {
-      "heading": "Balances",
+      "heading": "Everyone's balances",
       "seeAll": "See all",
-      "meals": "{count} meals"
+      "meals": "{count} meals",
+      "check": "Adds up to the cash in hand"
     },
     "activity": {
       "heading": "Recent activity",
@@ -117,7 +117,6 @@
     },
     "noMealToday": "You have no meals scheduled here. Ask a manager if that's wrong.",
     "noDuty": "No one is on bazar duty yet.",
-    "seeMeals": "Meal sheet",
     "quick": {
       "label": "Quick actions",
       "bazar": "Add bazar",
@@ -136,19 +135,19 @@
       "myBills": "You still owe {amount} for bills"
     },
     "overview": {
-      "glance": "This month at a glance",
+      "glance": "{month} so far",
       "mealRate": "Meal rate",
-      "meals": "Meals counted",
+      "meals": "Meals",
       "bazar": "Bazar spent",
-      "cash": "Cash with the manager",
+      "cash": "Cash in hand",
+      "bills": "Bills",
       "daysLeft": "Days left",
-      "mine": "My month",
       "myMeals": "My meals",
       "myCost": "My meal cost",
-      "myMoneyIn": "My deposits",
+      "myMoneyIn": "Money I put in",
       "carried": "includes {amount} from last month",
       "owedFromLast": "Owed from last month",
-      "billsOwed": "My bills owed"
+      "billsOwed": "Bills I owe"
     },
     "week": {
       "heading": "My next 7 days",
@@ -678,7 +677,7 @@
   },
   "balancesPage": {
     "title": "Everyone's balances",
-    "intro": "Who gets money back and who owes, with how each balance is made.",
+    "intro": "Who has extra money and who owes, with how each balance is made.",
     "member": "Member",
     "days": "Days",
     "meals": "Meals",

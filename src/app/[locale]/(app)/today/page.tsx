@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   Banknote,
+  Check,
   ChevronRight,
   Moon,
   ReceiptText,
@@ -14,7 +15,7 @@ import { Suspense } from "react";
 import { ActivityList } from "@/components/activity-list";
 import { MadeBy } from "@/components/made-by";
 import { MealRequests } from "@/components/meal-requests";
-import { MonthOverview } from "@/components/month-overview";
+import { BalanceHero, MonthGlance } from "@/components/month-overview";
 import { TodayMeals } from "@/components/today-meals";
 import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -118,14 +119,9 @@ async function TodayContent({ locale }: { locale: string }) {
     report.members.find((m) => m.id === id)?.name ?? "";
 
   const me = report.members.find((m) => m.id === member.id);
-  const myBalance = me?.ledger.balance ?? 0;
   const todayRows = Object.values(report.grid)
     .map((g) => g[today])
     .filter(Boolean);
-  const cookBreakfast = todayRows.reduce(
-    (a, r) => a + r.breakfast + r.guestBreakfast,
-    0,
-  );
   // Tomorrow's count helps plan the bazar; on a month's last day tomorrow is in next month's report, so it's left out.
   const tomorrow = addDays(today, 1);
   const tomorrowRows =
@@ -143,10 +139,6 @@ async function TodayContent({ locale }: { locale: string }) {
           : r.dinner + r.guestDinner),
       0,
     );
-  const cookDinner = todayRows.reduce(
-    (a, r) => a + r.dinner + r.guestDinner,
-    0,
-  );
   // What a manager should look at: waiting entries, a finished month not closed yet, sheet edits, bills to collect.
   const { data: edits } = member.isManager
     ? await supabase
@@ -225,6 +217,13 @@ async function TodayContent({ locale }: { locale: string }) {
     { href: "/meals/sheet", label: t("quick.sheet"), icon: Sheet },
     { href: "/money/bills", label: t("quick.bills"), icon: ReceiptText },
   ];
+  // Who owes most first, then who has extra money; the total is shown only when it truly equals the cash.
+  const byBalance = [...report.members].sort(
+    (a, b) => a.ledger.balance - b.ledger.balance,
+  );
+  const balancesMatchCash =
+    report.members.reduce((a, m) => a + m.ledger.balance, 0) ===
+    report.ledger.cashInHand;
   const todayDuty = duty?.find((d) => d.date === today);
   const nextDuty = duty?.find((d) => d.date > today);
 
@@ -236,36 +235,78 @@ async function TodayContent({ locale }: { locale: string }) {
         initials={initials(member.displayName)}
       />
 
-      <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,280px)] md:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-12">
-        <div className="flex flex-col gap-8">
-          <section
-            aria-labelledby="balance-heading"
-            className="rounded-block border border-line bg-surface p-5 shadow-raised"
-          >
-            <h2 id="balance-heading" className="text-[15px] text-ink-muted">
-              {t("balance.heading")}
-            </h2>
-            <p
-              className={cn(
-                "mt-1 flex flex-wrap items-baseline gap-x-3",
-                balanceTone(myBalance),
-              )}
-            >
-              <span className="font-heading text-[40px] leading-none font-bold tracking-tight tabular-nums">
-                {formatTaka(myBalance, locale, { sign: true })}
-              </span>
-              <span className="text-[16px] font-medium">
-                {t(`balance.${balanceWord(myBalance)}`)}
-              </span>
-            </p>
-            <p className="mt-2 text-[15px] text-ink-muted">
-              {t("balance.summary", {
-                meals: formatCount(me?.meals.total ?? 0, locale),
-                rate: formatTaka(Math.round(report.ledger.mealRate), locale),
-              })}
-            </p>
-          </section>
+      {/* Most important first (the owner's design, 2026-12-13): money, then meals and actions, then the day-to-day. */}
+      <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-6">
+        <div className="md:col-start-1 md:row-start-1">
+          <BalanceHero locale={locale} report={report} memberId={member.id} />
+        </div>
 
+        <section
+          aria-labelledby="balances-heading"
+          className="rounded-block border border-line bg-surface p-5 shadow-raised md:col-start-2 md:row-span-2 md:row-start-1"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="balances-heading"
+              className="font-heading text-[18px] font-semibold"
+            >
+              {t("balances.heading")}
+            </h2>
+            <Link
+              href="/money/balances"
+              className="-mr-3 flex h-11 items-center rounded-full px-3 text-[15px] font-medium transition-colors hover:bg-accent"
+            >
+              {t("balances.seeAll")}
+            </Link>
+          </div>
+          <ul className="mt-1 divide-y divide-line">
+            {byBalance.map((m) => (
+              <li key={m.id} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-heading text-[13px] font-semibold">
+                  {initials(m.name)}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[15px] font-medium">
+                    {m.name}
+                  </span>
+                  <span className="text-[13px] text-ink-muted">
+                    {t("balances.meals", {
+                      count: formatCount(m.meals.total, locale),
+                    })}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "flex flex-col items-end",
+                    balanceTone(m.ledger.balance),
+                  )}
+                >
+                  <span className="font-heading text-[17px] font-semibold tabular-nums">
+                    {formatTaka(m.ledger.balance, locale, { sign: true })}
+                  </span>
+                  <span className="text-[12px]">
+                    {t(`balance.${balanceWord(m.ledger.balance)}`)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {balancesMatchCash && (
+            <p className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px] text-ink-muted">
+              {t("balances.check")}
+              <span className="flex items-center gap-1 font-semibold text-ink tabular-nums">
+                {formatTaka(report.ledger.cashInHand, locale)}
+                <Check className="size-4" aria-hidden />
+              </span>
+            </p>
+          )}
+        </section>
+
+        <div className="md:col-start-1 md:row-start-2">
+          <MonthGlance locale={locale} report={report} today={today} />
+        </div>
+
+        <div className="flex flex-col gap-8 md:col-start-1 md:row-start-3">
           <TodayMeals
             days={(["today", "tomorrow"] as const).flatMap((which) => {
               const date = which === "today" ? today : addDays(today, 1);
@@ -320,14 +361,6 @@ async function TodayContent({ locale }: { locale: string }) {
             </ul>
           </nav>
 
-          <MealRequests
-            requests={requests}
-            names={Object.fromEntries(
-              report.members.map((m) => [m.id, m.name]),
-            )}
-            isManager={member.isManager}
-          />
-
           {attention.length > 0 && (
             <section aria-labelledby="attention-heading">
               <h2
@@ -362,30 +395,99 @@ async function TodayContent({ locale }: { locale: string }) {
             </section>
           )}
 
-          <MonthOverview
-            locale={locale}
-            report={report}
-            memberId={member.id}
-            today={today}
+          <MealRequests
+            requests={requests}
+            names={Object.fromEntries(
+              report.members.map((m) => [m.id, m.name]),
+            )}
+            isManager={member.isManager}
           />
+        </div>
 
-          <section aria-labelledby="week-heading">
+        <aside className="flex flex-col gap-6 md:col-start-2 md:row-start-3">
+          <section
+            aria-labelledby="kitchen-heading"
+            className="rounded-block border border-line bg-surface p-5"
+          >
+            <h2
+              id="kitchen-heading"
+              className="font-heading text-[18px] font-semibold"
+            >
+              {t("kitchen.heading")}
+            </h2>
+            <dl className="mt-2 flex flex-col text-[15px]">
+              {(
+                [
+                  ["cookingToday", todayRows],
+                  ...(tomorrowRows
+                    ? ([["cookingTomorrow", tomorrowRows]] as const)
+                    : []),
+                ] as const
+              ).map(([key, rows]) => (
+                <div
+                  key={key}
+                  className="flex min-h-10 flex-wrap items-center justify-between gap-x-3"
+                >
+                  <dt className="text-ink-muted">{t(`kitchen.${key}`)}</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {t("meals.breakfast")}{" "}
+                    {formatCount(countFor("breakfast", rows), locale)} ·{" "}
+                    {t("meals.dinner")}{" "}
+                    {formatCount(countFor("dinner", rows), locale)}
+                  </dd>
+                </div>
+              ))}
+              <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3">
+                <dt className="text-ink-muted">{t("kitchen.bazarDuty")}</dt>
+                <dd className="flex flex-col items-end py-1 text-right font-semibold">
+                  {todayDuty || nextDuty ? (
+                    <>
+                      {todayDuty && (
+                        <span>
+                          {t("bazar.today", {
+                            name: nameOf(todayDuty.member_id),
+                          })}
+                        </span>
+                      )}
+                      {nextDuty && (
+                        <span className="font-normal text-ink-muted">
+                          {t("bazar.next", {
+                            name: nameOf(nextDuty.member_id),
+                            date: formatShortDate(nextDuty.date, locale),
+                          })}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="font-normal text-ink-muted">
+                      {t("noDuty")}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section
+            aria-labelledby="week-heading"
+            className="rounded-block border border-line bg-surface p-5"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="week-heading"
-                className="font-heading text-[20px] font-semibold"
+                className="font-heading text-[18px] font-semibold"
               >
                 {t("week.heading")}
               </h2>
               <Link
                 href="/meals/sheet"
-                className="inline-flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium hover:bg-accent"
+                className="-mr-3 inline-flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium hover:bg-accent"
               >
                 {t("week.change")}
                 <ChevronRight className="size-4" aria-hidden />
               </Link>
             </div>
-            <ul className="mt-2 grid grid-cols-7 gap-1.5">
+            <ul className="mt-2 grid grid-cols-7 gap-1">
               {week.map((date) => {
                 const row = rowFor(date);
                 const mark = (meal: "breakfast" | "dinner") => {
@@ -396,19 +498,19 @@ async function TodayContent({ locale }: { locale: string }) {
                 return (
                   <li
                     key={date}
-                    className="flex flex-col items-center gap-1 rounded-[14px] border border-line bg-surface py-2 text-[13px]"
+                    className="flex flex-col items-center gap-1 rounded-[12px] bg-ink/5 py-2 text-[13px]"
                   >
                     <span className="font-medium">{weekday(date)}</span>
                     <span
                       aria-label={`${t("meals.breakfast")}: ${mark("breakfast")}`}
-                      className="flex items-center gap-1"
+                      className="flex items-center gap-0.5"
                     >
                       <Sunrise className="size-3.5 text-sun" aria-hidden />
                       {mark("breakfast")}
                     </span>
                     <span
                       aria-label={`${t("meals.dinner")}: ${mark("dinner")}`}
-                      className="flex items-center gap-1"
+                      className="flex items-center gap-0.5"
                     >
                       <Moon className="size-3.5 text-moon" aria-hidden />
                       {mark("dinner")}
@@ -418,169 +520,15 @@ async function TodayContent({ locale }: { locale: string }) {
               })}
             </ul>
           </section>
-        </div>
 
-        <aside className="flex flex-col gap-8">
-          <section aria-labelledby="cooking-heading">
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                id="cooking-heading"
-                className="font-heading text-[20px] font-semibold"
-              >
-                {t("cooking.heading")}
-              </h2>
-              {tomorrowRows && (
-                <span className="flex text-[13px] font-medium text-ink-muted">
-                  <span className="w-16 text-right">{t("cooking.today")}</span>
-                  <span className="w-20 text-right">
-                    {t("cooking.tomorrow")}
-                  </span>
-                </span>
-              )}
-            </div>
-            <ul className="mt-2 divide-y divide-line border-y border-line">
-              {(
-                [
-                  ["breakfast", Sunrise, cookBreakfast],
-                  ["dinner", Moon, cookDinner],
-                ] as const
-              ).map(([meal, Icon, count]) => (
-                <li key={meal} className="flex h-14 items-center gap-3">
-                  <Icon
-                    className="size-5 text-ink-muted"
-                    strokeWidth={1.75}
-                    aria-hidden
-                  />
-                  <span className="flex-1 text-[16px]">
-                    {t(`meals.${meal}`)}
-                  </span>
-                  <span
-                    className={cn(
-                      "font-heading text-[22px] font-semibold tabular-nums",
-                      tomorrowRows && "w-16 text-right",
-                    )}
-                  >
-                    {formatCount(count, locale)}
-                  </span>
-                  {tomorrowRows && (
-                    <span className="w-20 text-right font-heading text-[18px] text-ink-muted tabular-nums">
-                      {formatCount(countFor(meal, tomorrowRows), locale)}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="/meals/sheet"
-              className="mt-1 -ml-3 inline-flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium transition-colors hover:bg-accent"
-            >
-              {t("seeMeals")}
-              <ChevronRight className="size-4" aria-hidden />
-            </Link>
-          </section>
-
-          <section aria-labelledby="bazar-heading">
-            <h2
-              id="bazar-heading"
-              className="font-heading text-[20px] font-semibold"
-            >
-              {t("bazar.heading")}
-            </h2>
-            <ul className="mt-2 divide-y divide-line border-y border-line">
-              {todayDuty || nextDuty ? (
-                <>
-                  {todayDuty && (
-                    <li className="flex h-14 items-center gap-3">
-                      <ShoppingBasket
-                        className="size-5 text-ink-muted"
-                        strokeWidth={1.75}
-                        aria-hidden
-                      />
-                      <span className="text-[16px] font-medium">
-                        {t("bazar.today", {
-                          name: nameOf(todayDuty.member_id),
-                        })}
-                      </span>
-                    </li>
-                  )}
-                  {nextDuty && (
-                    <li className="flex h-14 items-center gap-3 text-[15px] text-ink-muted">
-                      <ShoppingBasket
-                        className="size-5"
-                        strokeWidth={1.75}
-                        aria-hidden
-                      />
-                      {t("bazar.next", {
-                        name: nameOf(nextDuty.member_id),
-                        date: formatShortDate(nextDuty.date, locale),
-                      })}
-                    </li>
-                  )}
-                </>
-              ) : (
-                <li className="flex h-14 items-center text-[15px] text-ink-muted">
-                  {t("noDuty")}
-                </li>
-              )}
-            </ul>
-          </section>
-          <section aria-labelledby="balances-heading">
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                id="balances-heading"
-                className="font-heading text-[20px] font-semibold"
-              >
-                {t("balances.heading")}
-              </h2>
-              <Link
-                href="/money/balances"
-                className="-mr-3 flex h-11 items-center rounded-full px-3 text-[15px] font-medium transition-colors hover:bg-accent"
-              >
-                {t("balances.seeAll")}
-              </Link>
-            </div>
-            <ul className="mt-2 divide-y divide-line border-y border-line">
-              {report.members.map((m) => (
-                <li
-                  key={m.id}
-                  className="flex min-h-16 items-center gap-3 py-2"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent font-heading text-[14px] font-semibold">
-                    {initials(m.name)}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[16px] font-medium">
-                      {m.name}
-                    </span>
-                    <span className="text-[13px] text-ink-muted">
-                      {t("balances.meals", {
-                        count: formatCount(m.meals.total, locale),
-                      })}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "flex flex-col items-end",
-                      balanceTone(m.ledger.balance),
-                    )}
-                  >
-                    <span className="font-heading text-[18px] font-semibold tabular-nums">
-                      {formatTaka(m.ledger.balance, locale, { sign: true })}
-                    </span>
-                    <span className="text-[12px]">
-                      {t(`balance.${balanceWord(m.ledger.balance)}`)}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section aria-labelledby="activity-heading">
+          <section
+            aria-labelledby="activity-heading"
+            className="rounded-block border border-line bg-surface p-5"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="activity-heading"
-                className="font-heading text-[20px] font-semibold"
+                className="font-heading text-[18px] font-semibold"
               >
                 {t("activity.heading")}
               </h2>

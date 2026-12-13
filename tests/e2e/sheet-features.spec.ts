@@ -91,17 +91,31 @@ test("useful numbers: the cook's number is saved with a WhatsApp link, and membe
     numbers.getByRole("link", { name: "WhatsApp Khala" }),
   ).toHaveAttribute("href", "https://wa.me/8801711000111");
 
-  // Today's cooking count sits beside tomorrow's (except on a month's last day, when tomorrow is next month).
+  // The Kitchen card: today's cooking count, tomorrow's (except on a month's last day, when tomorrow is next month).
   await other.goto("/en/today");
-  const cooking = other.getByRole("region", { name: "Cooking" });
-  await expect(cooking.getByText("Breakfast")).toBeVisible();
+  const kitchen = other.getByRole("region", { name: "Kitchen" });
+  await expect(kitchen.getByText("Cooking today")).toBeVisible();
   const dhaka = new Date(Date.now() + 6 * 3600_000);
   const lastDay =
     new Date(dhaka.getTime() + 86_400_000).getUTCMonth() !==
     dhaka.getUTCMonth();
-  await expect(cooking.getByText("Tomorrow", { exact: true })).toHaveCount(
+  await expect(kitchen.getByText("Cooking tomorrow")).toHaveCount(
     lastDay ? 0 : 1,
   );
+  // Money comes first: everyone's balances sit above the meal cards, and the dock's Meals opens the month sheet.
+  const balances = other.getByRole("region", { name: "Everyone's balances" });
+  await expect(balances.getByText("Karim Hossain")).toBeVisible();
+  const balancesTop = (await balances.boundingBox())!.y;
+  const mealsTop = (await other
+    .getByRole("region", { name: "Your meals" })
+    .boundingBox())!.y;
+  expect(balancesTop).toBeLessThan(mealsTop);
+  await expect(
+    other.getByRole("link", { name: "Overview", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    other.getByRole("link", { name: "Meals", exact: true }),
+  ).toHaveAttribute("href", "/en/meals/sheet");
   await expect(other.getByText("Send to cook")).toHaveCount(0);
   await expect(other.getByText("MUKTADI")).toBeVisible();
   // Members see the numbers but can't change them.
