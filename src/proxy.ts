@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import createMiddleware from "next-intl/middleware";
 import { type NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
+import { cookieOptions } from "./lib/supabase/cookies";
 import { supabasePublishableKey, supabaseUrl } from "./lib/supabase/config";
 
 const handleI18n = createMiddleware(routing);
@@ -16,6 +17,7 @@ export default async function proxy(request: NextRequest) {
 
   // Refresh the Supabase session cookie on every request.
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {
+    cookieOptions,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) =>

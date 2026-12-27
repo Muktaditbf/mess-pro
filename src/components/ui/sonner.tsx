@@ -17,6 +17,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // Above the dock where the dock is at the bottom ("--toast-gap" in globals.css).
+      offset={{ bottom: "var(--toast-gap)", right: 24 }}
+      mobileOffset={{ bottom: "var(--toast-gap)", left: 16, right: 16 }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
@@ -35,6 +38,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          actionButton: "h-10! rounded-full! px-4! text-[14px]! font-semibold!",
         },
       }}
       {...props}

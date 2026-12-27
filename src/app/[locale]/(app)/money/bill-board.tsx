@@ -8,9 +8,12 @@ import {
   decideBillPayment,
   deleteBillPayment,
   recordBillPayment,
+  undoDelete,
 } from "@/actions/money";
+import { HoldButton } from "@/components/hold-button";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
 import { Button } from "@/components/ui/button";
+import { useUndoToast } from "@/components/undo-toast";
 import { attempt, type ActionResult } from "@/lib/errors";
 import { formatDate, formatTaka } from "@/lib/format";
 import type {
@@ -47,6 +50,7 @@ export function BillBoard({
 }) {
   const t = useTranslations("billBoard");
   const te = useTranslations("errors");
+  const undoToast = useUndoToast();
   const locale = useLocale();
   const money = (p: number) => formatTaka(p, locale);
   const [open, setOpen] = useState<{ bill: number; memberId: string } | null>(
@@ -281,15 +285,22 @@ export function BillBoard({
                       {(trusted ||
                         (pay.status === "pending" &&
                           pay.memberId === myMemberId)) && (
-                        <Button
-                          variant="ghost"
+                        <HoldButton
+                          label={t("remove")}
                           disabled={pending}
-                          onClick={() =>
-                            run(() => deleteBillPayment(pay.id), t("removed"))
+                          onHeld={() =>
+                            start(async () => {
+                              const result = await attempt(() =>
+                                deleteBillPayment(pay.id),
+                              );
+                              if (result.ok)
+                                undoToast(t("removed"), () =>
+                                  undoDelete("bill_payments", pay.id),
+                                );
+                              else toast.error(te(result.error));
+                            })
                           }
-                        >
-                          {t("remove")}
-                        </Button>
+                        />
                       )}
                     </span>
                   </li>

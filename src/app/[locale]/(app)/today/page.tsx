@@ -18,7 +18,7 @@ import { MealRequests } from "@/components/meal-requests";
 import { BalanceHero, MonthGlance } from "@/components/month-overview";
 import { TodayMeals } from "@/components/today-meals";
 import { PageHeader } from "@/components/page-header";
-import { PageSkeleton } from "@/components/page-skeleton";
+import { OverviewSkeleton } from "@/components/page-skeleton";
 import { Link } from "@/i18n/navigation";
 import { initials, requireMember } from "@/lib/auth";
 import {
@@ -51,7 +51,7 @@ export default async function TodayPage({
   const { locale } = await params;
   setRequestLocale(locale);
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<OverviewSkeleton />}>
       <TodayContent locale={locale} />
     </Suspense>
   );

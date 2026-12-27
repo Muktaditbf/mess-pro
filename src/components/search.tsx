@@ -47,7 +47,7 @@ export function SearchButton({ className }: { className?: string }) {
       type="button"
       onClick={() => window.dispatchEvent(new Event(EVENT))}
       aria-label={t("open")}
-      title={t("open")}
+      data-tip={t("open")}
       className={cn(
         "flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-accent hover:text-ink",
         className,

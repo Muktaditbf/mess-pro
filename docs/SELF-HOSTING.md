@@ -100,6 +100,12 @@ select cron.schedule(
 );
 ```
 
+The same job deletes the photos of bazar entries deleted more than an hour ago (they're kept until then so Undo can bring them back).
+
+## 4d. Alerts when something breaks
+
+`/api/health` answers 200 when all is well, and 503 when the database can't be reached or a new kind of error (a failed sign-in email, for example) appeared in the last hour. `.github/workflows/uptime.yml` asks it every 30 minutes; when it fails, GitHub emails the repository's owner. In that file, change the repository name and the address to your own. `/admin` lists the errors.
+
 ## 5. Smoke test (production)
 
 1. Open the site, switch Bangla/English, sign in with your email code.
@@ -115,10 +121,9 @@ select cron.schedule(
 
 - **App**: Vercel → Deployments → pick the last good one → Promote (instant rollback).
 - **Database**: migrations only move forward. To undo one, write a new migration that reverses it and `npx supabase db push`.
-- **Backups**: the free plan has none, so `.github/workflows/backup.yml` dumps the database every night (02:30 Dhaka) and keeps it encrypted for 30 days as a GitHub Actions artifact. **Run it from a private repository**: artifacts of a public repository can be downloaded by anyone, and even encrypted they contain your members' data. Copy the workflow into a private repository of yours and add two secrets there: `SUPABASE_DB_URL` (the session pooler URL with the password) and `BACKUP_PASSPHRASE` (a long random passphrase you keep safe). Receipt photo files aren't in it, only their records.
+- **Backups**: the free plan has none, so `.github/workflows/backup.yml` dumps the database every night (02:30 Dhaka) and keeps it encrypted for 30 days as a GitHub Actions artifact. **Run it from a private repository**: artifacts of a public repository can be downloaded by anyone, and even encrypted they contain your members' data. Copy the workflow into a private repository of yours and add two secrets there: `SUPABASE_DB_URL` (the session pooler URL with the password) and `BACKUP_PASSPHRASE` (a long random passphrase you keep safe). It covers the database only: receipt photo files aren't in it, just their records. Download those from the Storage API if you need them too.
 - **Restoring**: download the artifact, then `gpg -d mess-pro-YYYY-MM-DD.tar.gz.gpg | tar xz`. Into a fresh Supabase project: `npx supabase link` + `npx supabase db push` (creates the tables), then `psql "<its connection string>" -f dump/data.sql`.
 
 ## Not set up yet
 
-- **Error monitoring (Sentry)**: create a project, then add `@sentry/nextjs` with its DSN. The app works without it.
 - CI (`.github/workflows/ci.yml`) runs lint, type checks, unit, database and browser tests on every push once the repository is on GitHub.

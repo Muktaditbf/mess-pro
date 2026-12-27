@@ -7,20 +7,11 @@ import {
   GuestForm,
   type Person,
 } from "@/components/entry-forms";
+import { DraftKeeper } from "@/components/draft-keeper";
 import { useRouter } from "@/i18n/navigation";
 import type { Cutoffs } from "@/lib/meals/cutoff";
 
-export function AddForm({
-  kind,
-  people,
-  categories,
-  myMemberId,
-  isManager,
-  today,
-  monthId,
-  cutoffs,
-  billsMode,
-}: {
+type Props = {
   kind: "bazar" | "deposit" | "bill" | "guest";
   people: Person[];
   categories: { id: string; label: string }[];
@@ -30,10 +21,32 @@ export function AddForm({
   monthId: string;
   cutoffs: Cutoffs;
   billsMode: "pool" | "separate";
-}) {
+};
+
+export function AddForm(props: Props) {
+  return (
+    <DraftKeeper id={`${props.kind}-${props.myMemberId}`}>
+      {(clear) => <KindForm {...props} onSaved={clear} />}
+    </DraftKeeper>
+  );
+}
+
+function KindForm({
+  onSaved,
+  kind,
+  people,
+  categories,
+  myMemberId,
+  isManager,
+  today,
+  monthId,
+  cutoffs,
+  billsMode,
+}: Props & { onSaved: () => void }) {
   const router = useRouter();
   // Land where the new entry shows up.
-  const done = () =>
+  const done = () => {
+    onSaved();
     router.push(
       {
         guest: "/today",
@@ -42,6 +55,7 @@ export function AddForm({
         bill: "/money/bills",
       }[kind],
     );
+  };
   const common = { people, myMemberId, isManager, today, onDone: done };
 
   switch (kind) {

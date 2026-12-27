@@ -146,10 +146,27 @@ export async function deleteBazar(entryId: string): Promise<ActionResult> {
     .from("bazar_entries")
     .delete()
     .eq("id", entryId)
-    .select("receipt_path");
+    .select("id");
   if (error) return fail(errorKey(error));
   if (!data?.length) return fail("not_allowed");
-  await removeReceipt(session.member.messId, data[0].receipt_path);
+  // The photo stays for "Undo"; the nightly job removes it (lib/deleted-receipts.ts).
+  await changed();
+  return ok();
+}
+
+/** Puts back something you deleted in the last 10 minutes (the database checks who and when). */
+export async function undoDelete(
+  table: "bazar_entries" | "deposits" | "bills" | "bill_payments",
+  entryId: string,
+): Promise<ActionResult> {
+  const session = await memberSession();
+  if (!session) return fail("not_signed_in");
+  if (!id.safeParse(entryId).success) return fail("invalid");
+  const { error } = await session.supabase.rpc("undo_delete", {
+    p_table: table,
+    p_id: entryId,
+  });
+  if (error) return fail(errorKey(error));
   await changed();
   return ok();
 }
@@ -164,28 +181,44 @@ export async function receiptUrl(path: string): Promise<string | null> {
 }
 
 // ---------------------------------------------------------------- approvals
+type Decided = { kind: "bazar" | "deposit"; id: string };
+
+/** Approves or rejects waiting entries; "pending" undoes that. */
 export async function setEntryStatus(
-  kind: "bazar" | "deposit",
-  entryId: string,
-  status: "approved" | "rejected",
+  entries: Decided[],
+  status: "approved" | "rejected" | "pending",
 ): Promise<ActionResult> {
   const session = await memberSession();
   if (!session?.member.isManager) return fail("not_manager");
   if (
-    !id.safeParse(entryId).success ||
-    !["approved", "rejected"].includes(status)
+    entries.length === 0 ||
+    !entries.every((e) => id.safeParse(e.id).success) ||
+    !["approved", "rejected", "pending"].includes(status)
   )
     return fail("invalid");
-  const table = kind === "bazar" ? "bazar_entries" : "deposits";
-  const { data, error } = await session.supabase
-    .from(table)
-    .update({ status })
-    .eq("id", entryId)
-    .eq("status", "pending")
-    .select("id, month_id");
-  if (error) return fail(errorKey(error));
-  if (!data?.length) return fail("already_decided"); // another manager got there first, or it was deleted
-  await closeIfFinished(session.member.messId, data[0].month_id);
+  const monthIds = new Set<string>();
+  for (const [table, kind] of [
+    ["bazar_entries", "bazar"],
+    ["deposits", "deposit"],
+  ] as const) {
+    const ids = entries.filter((e) => e.kind === kind).map((e) => e.id);
+    if (ids.length === 0) continue;
+    const update = session.supabase
+      .from(table)
+      .update({ status })
+      .in("id", ids);
+    const { data, error } = await (
+      status === "pending"
+        ? update.neq("status", "pending")
+        : update.eq("status", "pending")
+    ).select("month_id");
+    if (error) return fail(errorKey(error));
+    for (const row of data) monthIds.add(row.month_id);
+  }
+  if (monthIds.size === 0) return fail("already_decided"); // another manager got there first, or it was deleted
+  if (status !== "pending")
+    for (const monthId of monthIds)
+      await closeIfFinished(session.member.messId, monthId);
   await changed();
   return ok();
 }
@@ -338,6 +371,15 @@ export async function saveBill(
     }
     if (Object.values(shares).reduce((a, b) => a + b, 0) !== amount)
       return fail("shares_mismatch");
+  }
+  if (!input.data.id && form.get("allowDuplicate") !== "1") {
+    const { count } = await session.supabase
+      .from("bills")
+      .select("id", { count: "exact", head: true })
+      .eq("month_id", input.data.monthId)
+      .eq("category_id", input.data.categoryId)
+      .eq("amount_poisha", amount);
+    if (count) return fail("possible_duplicate_bill");
   }
 
   const { error } = await session.supabase.rpc("save_bill", {

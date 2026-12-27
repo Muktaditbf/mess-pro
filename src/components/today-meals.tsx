@@ -10,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { useMealSave, type MealChoice } from "@/components/use-meal-save";
@@ -218,7 +218,7 @@ function TodayTile({
           setDraft(v);
           setOpen(true);
         }}
-        className="flex flex-1 flex-col gap-3 rounded-tile p-4 text-left transition-transform duration-150 ease-settle active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-80 motion-reduce:transition-none"
+        className="flex flex-1 flex-col gap-3 rounded-tile p-4 text-left disabled:cursor-not-allowed disabled:opacity-80"
       >
         <span
           className={cn(
@@ -236,7 +236,10 @@ function TodayTile({
             <StateWord value={v.value} />
             <span aria-hidden>·</span>
             <span>
-              {t("guestCount", { count: formatCount(v.guests, locale) })}
+              {t("guestCount", {
+                n: v.guests,
+                count: formatCount(v.guests, locale),
+              })}
             </span>
           </span>
           {s.asked ? (
@@ -277,7 +280,12 @@ function TodayTile({
           <div
             role="radiogroup"
             aria-label={t(meal)}
-            className="grid grid-cols-3 gap-2"
+            className="seg"
+            style={
+              {
+                "--i": [1, 0.5, 0].indexOf(draft.value),
+              } as CSSProperties
+            }
           >
             {(
               [
@@ -292,7 +300,6 @@ function TodayTile({
                 role="radio"
                 aria-checked={draft.value === value}
                 onClick={() => setDraft((d) => ({ ...d, value }))}
-                className="h-14 rounded-[14px] border-2 border-line text-[16px] font-semibold transition-colors aria-checked:border-ink aria-checked:bg-night aria-checked:text-on-night"
               >
                 {t(key)}
               </button>
@@ -360,24 +367,11 @@ function MealSwitch({ value }: { value: number }) {
   return (
     <span
       aria-hidden
-      className={cn(
-        "relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors",
-        value === 1 && "bg-tone",
-        value === 0.5 &&
-          "bg-[linear-gradient(90deg,var(--tone)_50%,var(--line)_50%)]",
-        value === 0 && "bg-ink/20",
-      )}
+      className="meal-switch"
+      style={{ "--v": value } as CSSProperties}
     >
-      <span
-        className={cn(
-          "absolute top-[2px] size-[22px] rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.28)] transition-[left]",
-          value === 0
-            ? "left-[2px]"
-            : value === 1
-              ? "left-[20px]"
-              : "left-[11px]",
-        )}
-      />
+      <i />
+      <b />
     </span>
   );
 }

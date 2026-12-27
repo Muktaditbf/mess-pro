@@ -32,11 +32,9 @@ Components use token names only, never raw colours.
 | `--leaf`, `--chili` | money in, money owed / errors (not the accent) |
 | `--turmeric`, `--sun`, `--moon` | breakfast and dinner icons, half meals |
 
-**Styles (2026-12-12):** Aurora (default: glow, light/dark, accent choice) plus three fixed presets from the owner's
-other project, set by `data-theme` on `<html>` (`localStorage mp-theme`, applied before first paint): Pearl Azure
-(light, #EAEFF6 / #FFFFFF / blue #2563EB), Emerald (light, #E9F2EE / #FFFFFF / #047857), Midnight Gold (dark,
-#0A0E18 / #131A29 / gold #D4AF37 with dark text). Presets are flat (no glow), set light or dark themselves, and
-remove `data-accent` while on; Aurora's accent is kept in storage. `polish.spec.ts` runs axe on each preset.
+**Styles:** Aurora (default: glow, light/dark, accent choice) and Pearl Azure (light, flat, #EAEFF6 / #FFFFFF / blue
+#2563EB), set by `data-theme="pearl"` on `<html>` (`localStorage mp-theme`, applied before first paint). Pearl removes
+`data-accent` while on; Aurora's accent is kept in storage. Emerald and Midnight Gold were removed on 2026-12-27.
 
 **Accent choices:** green (default), blue, orange, mint, set by `data-accent` on `<html>`, chosen in the
 Appearance menu (palette button), stored in the browser (`localStorage mp-accent`) and applied before first paint
@@ -47,6 +45,17 @@ the accent. `tests/e2e/polish.spec.ts` checks every accent in both themes.
 Inter for English, Hind Siliguri for Bangla, as one font stack (`--font-sans`): the browser takes Latin letters from
 Inter and Bangla letters from Hind Siliguri. Numbers use `tabular-nums`. Bangla never gets letter-spacing
 (`:lang(bn) * { letter-spacing: 0 }`). Bangla digits stay in Bangla mode.
+
+## Logo and dock (2026-12-27)
+- Logo: a white plate with a green taka sign on turmeric (`src/app/icon.svg`; `scripts/make-icons.mjs` makes the PNGs).
+- The dock shows icons only; the current page's icon also shows its name. Names stay in the markup for screen readers,
+  and laptops show them on hover.
+
+## Movement (2026-12-27)
+- One curve, `cubic-bezier(.32,.72,0,1)`. Press 180 ms; menus 300 in, 200 out; switches, dock and folding rows 380;
+  sheets 520 in, 360 out; page fade 280. Defined once at the top of the "movement" block in `globals.css`.
+- Menus grow from their button. Numbers never animate. Everything is off with `prefers-reduced-motion`.
+- Deleting is a 2 second hold, then an Undo message.
 
 ## Rules
 - Touch targets 44 px or more; visible `:focus-visible` rings; respect `prefers-reduced-motion`.

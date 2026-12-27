@@ -35,13 +35,19 @@ async function AdminContent({ locale }: { locale: string }) {
   if (!isSuperAdmin(session.email)) notFound();
   const t = await getTranslations("admin");
   const admin = createAdminClient();
-  const [{ data: messes }, { data: members }] = await Promise.all([
-    admin
-      .from("messes")
-      .select("id, name, created_at, disabled")
-      .order("created_at", { ascending: false }),
-    admin.from("mess_members").select("mess_id").is("left_on", null),
-  ]);
+  const [{ data: messes }, { data: members }, { data: problems }] =
+    await Promise.all([
+      admin
+        .from("messes")
+        .select("id, name, created_at, disabled")
+        .order("created_at", { ascending: false }),
+      admin.from("mess_members").select("mess_id").is("left_on", null),
+      admin
+        .from("app_errors")
+        .select("place, message, count, last_seen")
+        .order("last_seen", { ascending: false })
+        .limit(30),
+    ]);
   const counts = new Map<string, number>();
   for (const m of members ?? [])
     counts.set(m.mess_id, (counts.get(m.mess_id) ?? 0) + 1);
@@ -97,6 +103,25 @@ async function AdminContent({ locale }: { locale: string }) {
           </li>
         ))}
       </ul>
+
+      <h2 className="mt-10 font-heading text-[20px] font-semibold">
+        {t("problems")}
+      </h2>
+      {!problems?.length ? (
+        <p className="mt-2 text-[15px] text-ink-muted">{t("noProblems")}</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line border-y border-line">
+          {problems.map((p) => (
+            <li key={`${p.place} ${p.message}`} className="py-3">
+              <p className="text-[15px] break-words">{p.message}</p>
+              <p className="text-[13px] text-ink-muted">
+                {p.place}, {t("problemCount", { count: p.count })},{" "}
+                {formatWhen(p.last_seen, locale)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

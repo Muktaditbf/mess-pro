@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { messWithTwo } from "./helpers";
+import { fadeDone, messWithTwo } from "./helpers";
 
 test("guest view: people with the code see the month without an account; turning it off locks them out", async ({
   browser,
@@ -47,6 +47,7 @@ test("guest view: people with the code see the month without an account; turning
   );
   for (const scheme of ["light", "dark"] as const) {
     await guest.emulateMedia({ colorScheme: scheme });
+    await fadeDone(guest);
     const results = await new AxeBuilder({ page: guest })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

@@ -81,7 +81,7 @@ export function MealTile({
         aria-pressed={on}
         disabled={locked}
         onClick={() => update({ value: on ? 0 : 1 })}
-        className="flex flex-col items-start gap-1 rounded-t-[26px] px-4 pt-4 pb-2 text-left transition-transform duration-[120ms] ease-settle active:scale-[0.97] disabled:cursor-not-allowed motion-reduce:transition-none"
+        className="flex flex-col items-start gap-1 rounded-t-[26px] px-4 pt-4 pb-2 text-left disabled:cursor-not-allowed"
       >
         <span className="flex items-center gap-2 text-[16px] font-semibold">
           <MealIcon className="size-5" strokeWidth={1.75} aria-hidden />

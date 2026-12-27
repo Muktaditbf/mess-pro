@@ -89,3 +89,19 @@ export async function messWithTwo(
   ).toBeVisible();
   return { manager, other, email };
 }
+
+/** Pages fade in: wait until that's over before judging colours. */
+export async function fadeDone(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.timeline === document.timeline &&
+            a.effect?.getComputedTiming().endTime !== Infinity,
+        )
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+}

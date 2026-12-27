@@ -108,7 +108,7 @@ export function MealSheet(serverProps: SheetProps) {
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className="h-10 rounded-full px-4 text-[15px] font-medium text-ink-muted transition-colors aria-pressed:bg-night aria-pressed:text-on-night"
+              className="h-10 flex-auto rounded-full px-2 text-[13px] font-medium whitespace-nowrap text-ink-muted aria-pressed:bg-night aria-pressed:text-on-night sm:flex-none sm:px-4 sm:text-[15px]"
             >
               {t(
                 v === "totals"

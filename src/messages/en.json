@@ -52,9 +52,7 @@
     },
     "styleLabel": "Style",
     "style_aurora": "Aurora",
-    "style_pearl": "Pearl Azure",
-    "style_emerald": "Emerald",
-    "style_midnight": "Midnight Gold"
+    "style_pearl": "Pearl Azure"
   },
   "today": {
     "title": "Overview",
@@ -83,7 +81,7 @@
       "sent": "Sent. A manager will approve it.",
       "todayCard": "Today’s {meal}",
       "tomorrowCard": "Tomorrow’s {meal}",
-      "guestCount": "{count} guests",
+      "guestCount": "{n, plural, one {{count} guest} other {{count} guests}}",
       "regularNote": "Regular meal: counts at {time} unless you change it",
       "needsApproval": "A manager approves your change.",
       "save": "Save",
@@ -205,7 +203,9 @@
     "needs_approval": "Meal changes need a manager’s approval.",
     "future_date": "That date is in the future. Use today or an earlier day.",
     "possible_duplicate": "There’s already an entry with this date and amount. If this is a different one, press the button again to add it.",
-    "linked_to_bazar": "This deposit comes from a bazar entry. Change the bazar instead."
+    "linked_to_bazar": "This deposit comes from a bazar entry. Change the bazar instead.",
+    "undo_expired": "It’s too late to undo this.",
+    "possible_duplicate_bill": "This month already has a bill of this type and amount. If this is a different one, press the button again to add it."
   },
   "landing": {
     "title": "Your mess's hisab, without the arguments.",
@@ -230,7 +230,7 @@
     "code": "6-digit code",
     "verify": "Sign in",
     "otherEmail": "Use a different email",
-    "or": "or",
+    "or": "or use email",
     "google": "Continue with Google",
     "errors": {
       "invalidEmail": "Enter a valid email address.",
@@ -241,7 +241,8 @@
       "google": "Google sign-in didn't work. Try again or use your email.",
       "link": "That sign-in link didn't work. Open it in the same browser where you asked for it, or send a new code."
     },
-    "viewCode": "Got a guest view code? See a mess without signing in"
+    "viewCode": "Got a guest view code? See a mess without signing in",
+    "introGoogle": "Use Google, or get a 6-digit code by email. No password needed."
   },
   "welcome": {
     "title": "Welcome",
@@ -575,7 +576,6 @@
     "category": "Bill type",
     "recurring": "Add this bill every month",
     "save": "Save",
-    "delete": "Delete",
     "deleted": "Deleted",
     "saved": "Saved",
     "savedPending": "Saved. A manager will approve it.",
@@ -604,7 +604,12 @@
     "collectedBy": "Collected by",
     "noCollector": "Nobody yet",
     "sendForApproval": "Send for approval",
-    "ownMoneyHint": "Money you spent yourself is added to your deposits automatically."
+    "ownMoneyHint": "Money you spent yourself is added to your deposits automatically.",
+    "holdToDelete": "Hold to delete",
+    "undo": "Undo",
+    "undone": "Put back",
+    "draftKept": "We kept what you typed.",
+    "draftAgain": "Start again"
   },
   "moneyPage": {
     "title": "Money",
@@ -656,7 +661,16 @@
     "recent": "Latest entries",
     "recentEmpty": "Nothing added this month yet. Use + to add bazar or a deposit.",
     "deposit": "Deposit",
-    "fromBazar": "From bazar"
+    "fromBazar": "From bazar",
+    "approveAll": "Approve all",
+    "find": "Search name, note or amount",
+    "filter": "Show",
+    "all": "All",
+    "fromCash": "Mess cash",
+    "ownMoney": "Own money",
+    "nothingFound": "Nothing matches.",
+    "showAll": "Show all",
+    "backToWaiting": "Waiting again"
   },
   "monthActions": {
     "close": "Close {month}",
@@ -784,7 +798,10 @@
     "disable": "Disable",
     "enable": "Enable",
     "disabled": "Disabled",
-    "saved": "Saved"
+    "saved": "Saved",
+    "problems": "Problems",
+    "noProblems": "No problems in the last 30 days.",
+    "problemCount": "{count, plural, one {once} other {# times}}"
   },
   "failure": {
     "title": "Something went wrong",
@@ -812,7 +829,7 @@
     "shareLine": "Share {share}. Paid {paid}. Still owed {owed}.",
     "confirm": "Confirm",
     "reject": "Not received",
-    "remove": "Remove",
+    "remove": "Hold to remove",
     "markPaid": "Mark {amount} as received",
     "iPaid": "I paid {amount}",
     "onlyCollector": "Only a manager or this bill’s collector can record someone else’s payment.",

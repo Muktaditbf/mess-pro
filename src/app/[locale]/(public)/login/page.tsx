@@ -19,11 +19,14 @@ export default async function LoginPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("login");
+  const google = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "on";
 
   return (
     <div className="mx-auto w-full max-w-sm pt-8 sm:pt-16">
       <h1 className="font-heading text-[28px] font-semibold">{t("title")}</h1>
-      <p className="mt-2 text-[16px] text-ink-muted">{t("intro")}</p>
+      <p className="mt-2 text-[16px] text-ink-muted">
+        {t(google ? "introGoogle" : "intro")}
+      </p>
       <Suspense>
         <LoginFormWithParams searchParams={searchParams} />
       </Suspense>

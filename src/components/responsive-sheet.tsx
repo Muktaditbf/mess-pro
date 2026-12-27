@@ -61,7 +61,7 @@ export function ResponsiveSheet({
             {title}
           </DrawerTitle>
         </DrawerHeader>
-        <div className="overflow-y-auto px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <div className="overflow-y-auto px-5 pt-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
           {children}
         </div>
       </DrawerContent>

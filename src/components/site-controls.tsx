@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { AppearanceMenu } from "@/components/appearance-menu";
+import { TAKA } from "@/components/taka";
 import { Link, usePathname } from "@/i18n/navigation";
 
 /** Language switch and the appearance menu (theme and accent colour), used in every header. */
@@ -26,12 +27,20 @@ export function SiteControls() {
   );
 }
 
-/** The mark: a day split into breakfast (turmeric) and dinner (night). */
+/** The mark: the taka on a plate (same drawing as src/app/icon.svg). */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={className}>
-      <path d="M16 2a14 14 0 0 0 0 28Z" className="fill-turmeric" />
-      <path d="M16 2a14 14 0 0 1 0 28Z" className="fill-night" />
+      <defs>
+        <linearGradient id="logo-plate" x2="0" y2="1">
+          <stop stopColor="#ffc24d" />
+          <stop offset="1" stopColor="#f09a12" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="8.5" fill="url(#logo-plate)" />
+      <circle cx="16" cy="16" r="11.4" fill="#fff" />
+      <circle cx="16" cy="16" r="9.2" fill="none" stroke="#e3e8e2" />
+      <path d={TAKA} transform="translate(16 16) scale(12.4)" fill="#0f6a34" />
     </svg>
   );
 }

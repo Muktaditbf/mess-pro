@@ -135,8 +135,8 @@
   --tone-glow: rgb(94 234 212 / 0.34);
 }
 
-/* Theme presets (2026-12-12, from the owner's other project). Each is fixed light or dark (the menu sets the mode
-   with it) and brings its own accent, so data-accent is removed while one is on. Flat colour, no glow behind. */
+/* The Pearl Azure theme (2026-12-12). Always light (the menu sets that with it) and with its own accent, so
+   data-accent is removed while it is on. Flat colour, no glow behind. */
 :root[data-theme="pearl"] {
   --paper: #eaeff6;
   --surface: #ffffff;
@@ -156,52 +156,6 @@
   --leaf: #047857;
   --shadow-raised:
     0 1px 1px rgb(15 23 42 / 0.04), 0 10px 28px rgb(37 60 110 / 0.1);
-}
-:root[data-theme="emerald"] {
-  --paper: #e9f2ee;
-  --surface: #ffffff;
-  --glass: #ffffff;
-  --glass-strong: #ffffff;
-  --glass-edge: #d4e5dc;
-  --ink: #0b1f17;
-  --ink-muted: #3f5a4e;
-  --line: rgb(11 31 23 / 0.1);
-  --mesh-1: transparent;
-  --mesh-2: transparent;
-  --mesh-3: transparent;
-  --tone: #047857;
-  --on-tone: #ffffff;
-  --tone-soft: rgb(4 120 87 / 0.1);
-  --tone-glow: rgb(4 120 87 / 0.28);
-  --leaf: #047857;
-  --shadow-raised:
-    0 1px 1px rgb(11 31 23 / 0.04), 0 10px 28px rgb(20 70 50 / 0.1);
-}
-:root[data-theme="midnight"] {
-  --paper: #0a0e18;
-  --surface: #131a29;
-  --glass: #131a29;
-  --glass-strong: #161e2f;
-  --glass-edge: #222b3d;
-  --ink: #f3eedc;
-  --ink-muted: #a7afc2;
-  --line: rgb(243 238 220 / 0.1);
-  --mesh-1: transparent;
-  --mesh-2: transparent;
-  --mesh-3: transparent;
-  --tone: #d4af37;
-  --on-tone: #1a1405;
-  --tone-soft: rgb(212 175 55 / 0.14);
-  --tone-glow: rgb(212 175 55 / 0.3);
-  --turmeric: #e8b84a;
-  --sun: #e8b84a;
-  --moon: #9cb4e0;
-  --leaf: #6ee7a8;
-  --chili: #ff8a70;
-  --margin-red: rgb(255 138 112 / 0.35);
-  --shadow-raised: 0 1px 1px rgb(0 0 0 / 0.3), 0 14px 34px rgb(0 0 0 / 0.5);
-  --accent: rgb(255 255 255 / 0.07);
-  --muted: rgb(255 255 255 / 0.05);
 }
 
 @theme inline {
@@ -261,6 +215,7 @@
   --radius-tile: 24px;
 
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -314,6 +269,10 @@ body::before {
 .glass {
   background: var(--glass);
   border-color: var(--glass-edge);
+}
+/* Only what floats over the page is blurred. Cards lie on the soft glow, where a blur can't be seen but still costs
+   every frame (Overview had 27 of them, 2026-12-27). */
+.glass {
   -webkit-backdrop-filter: blur(22px) saturate(165%);
   backdrop-filter: blur(22px) saturate(165%);
 }
@@ -350,10 +309,380 @@ body::before {
   letter-spacing: 0 !important;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 180ms;
+/* ---------------------------------------------------------------- movement (2026-12-27)
+   One set of speeds: a press 180 ms, menus 300 in / 200 out, things that move or fold 380, sheets 520 in / 360 out,
+   a page 280. Only transform and opacity move, except where noted. */
+:root {
+  --t-press: 180ms;
+  --t-menu: 300ms;
+  --t-move: 380ms;
+  --toast-gap: calc(88px + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  :root {
+    --toast-gap: 24px;
+  }
+}
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button,
+label,
+input,
+select {
+  touch-action: manipulation;
+}
+html:lang(en) :is(h1, h2) {
+  letter-spacing: -0.014em;
+}
+
+/* Everything you can press answers the finger. */
+:is(button, a[href], [role="button"]) {
+  transition:
+    scale var(--t-press) var(--ease-ios),
+    background-color var(--t-press),
+    border-color var(--t-press),
+    color var(--t-press),
+    opacity var(--t-press),
+    box-shadow var(--t-press);
+}
+:is(button, a[href], [role="button"]):not(:disabled):active {
+  scale: 0.97;
+}
+
+/* The dock. Every icon keeps its place in a fixed row; the ones after the current page step aside for its name. */
+.dock {
+  --item: 40px;
+  --pad: 5px;
+  position: relative;
+  display: flex;
+  box-sizing: content-box;
+  width: calc(var(--item) * 5 + var(--label));
+  padding: var(--pad);
+  border-radius: 999px;
+  transition: width var(--t-move) var(--ease-ios);
+}
+.dock > li:not(.dock-pill) {
+  flex: none;
+  width: var(--item);
+  transition: transform var(--t-move) var(--ease-ios);
+}
+.dock > li[data-after] {
+  transform: translateX(var(--label));
+}
+.dock-pill {
+  position: absolute;
+  left: var(--pad);
+  width: calc(var(--item) + var(--label));
+  height: 46px;
+  border-radius: 999px;
+  background: var(--tone);
+  box-shadow: 0 6px 16px var(--tone-glow);
+  transform: translateX(calc(var(--i) * var(--item)));
+  transition:
+    transform var(--t-move) var(--ease-ios),
+    width var(--t-move) var(--ease-ios);
+}
+.dock a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: var(--item);
+  height: 46px;
+  border-radius: 999px;
+  color: var(--ink-muted);
+}
+.dock a:hover {
+  color: var(--ink);
+}
+.dock a[aria-current] {
+  width: calc(var(--item) + var(--label));
+  color: var(--on-tone);
+  transition-duration:
+    var(--t-press), var(--t-move), var(--t-move), var(--t-move);
+}
+.dock a > svg {
+  flex: none;
+  width: var(--item);
+  height: 21px;
+}
+.dock a > span {
+  position: absolute;
+  left: calc(var(--item) - 2px);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.dock a[aria-current] > span {
+  opacity: 1;
+  transition: opacity 220ms 140ms;
+}
+@media (min-width: 380px) {
+  .dock {
+    --item: 44px;
+  }
+}
+@media (min-width: 640px) {
+  .dock {
+    --item: 50px;
+  }
+  .dock a > span {
+    font-size: 15px;
+  }
+}
+.plus svg {
+  transition: rotate var(--t-move) var(--ease-ios);
+}
+.plus[data-open] svg {
+  rotate: 45deg;
+}
+
+/* Menus grow out of the button above them, on a nearly solid panel so the page doesn't show through the text. */
+@layer components {
+  .menu {
+    transform-origin: calc(100% - 22px) -8px;
+  }
+}
+.menu.glass {
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  transition:
+    opacity 200ms,
+    scale 200ms var(--ease-ios),
+    display 200ms allow-discrete;
+}
+.menu:not([hidden]) {
+  transition-duration: var(--t-menu);
+}
+.menu[hidden] {
+  opacity: 0;
+  scale: 0.92;
+}
+@starting-style {
+  .menu:not([hidden]) {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+
+/* A meal's switch: the colour and the knob slide together; half a meal stops halfway. */
+.meal-switch {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.meal-switch > * {
+  position: absolute;
+  border-radius: 99px;
+  transition: transform var(--t-move) var(--ease-ios);
+}
+.meal-switch i {
+  inset: 0;
+  background: var(--tone);
+  transform: translateX(calc((var(--v) - 1) * 100%));
+}
+.meal-switch b {
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.28);
+  transform: translateX(calc(var(--v) * 20px));
+}
+
+/* On / Half / Off: one coloured block slides to the choice. */
+.seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--muted);
+}
+.seg::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 14px;
+  background: var(--tone);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform var(--t-move) var(--ease-ios);
+}
+.seg button {
+  position: relative;
+  height: 50px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.seg button[aria-checked="true"] {
+  color: var(--on-tone);
+}
+
+/* A row that is dealt with folds away. */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--t-move) var(--ease-ios),
+    opacity var(--t-menu);
+}
+.fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold[data-gone] {
+  grid-template-rows: 0fr;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Hold to delete: red fills the button for 2 seconds; letting go empties it. */
+.hold {
+  position: relative;
+  height: 48px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 99px;
+  padding-inline: 20px;
+  background: color-mix(in srgb, var(--chili) 12%, transparent);
+  color: var(--chili);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+.hold:disabled {
+  opacity: 0.5;
+}
+.hold::before {
+  content: attr(data-label);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--chili);
+  color: var(--surface);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 260ms var(--ease-ios);
+}
+.hold[data-holding]::before {
+  clip-path: inset(0);
+  transition: clip-path 2s linear;
+}
+
+/* Names for icon buttons, for people with a mouse. */
+@media (hover: hover) {
+  [data-tip] {
+    position: relative;
+  }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    z-index: 60;
+    translate: -50% 0;
+    padding: 4px 10px;
+    border-radius: 9px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--t-press);
+  }
+  [data-tip-end]::after {
+    left: auto;
+    right: 0;
+    translate: none;
+  }
+  [data-tip]:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 450ms;
+  }
+  [data-tip][aria-expanded="true"]::after {
+    display: none;
+  }
+}
+@media (hover: hover) and (max-width: 1023px) {
+  nav [data-tip]::after {
+    top: auto;
+    bottom: calc(100% + 10px);
+  }
+}
+
+/* Phones: the page's name in a frosted bar once its big title has scrolled away. No script: it follows the scroll
+   where the browser can do that, and simply isn't there where it can't. */
+.topbar {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media screen and (max-width: 1023px) {
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 30;
+      display: block;
+      overflow: hidden;
+      padding: calc(12px + env(safe-area-inset-top)) 48px 12px;
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--paper) 76%, transparent);
+      backdrop-filter: blur(22px) saturate(165%);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.5;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: topbar linear both;
+      animation-timeline: scroll(root);
+      animation-range: 56px 96px;
+    }
+  }
+}
+@keyframes topbar {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* A new page fades in. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+main > * {
+  animation: page-in 280ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+  .hold[data-holding]::before {
+    transition-duration: 2s !important;
   }
 }
 

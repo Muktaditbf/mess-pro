@@ -34,6 +34,31 @@ export type Database = {
   };
   public: {
     Tables: {
+      app_errors: {
+        Row: {
+          count: number;
+          first_seen: string;
+          last_seen: string;
+          message: string;
+          place: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          count?: number;
+          first_seen?: string;
+          last_seen?: string;
+          message: string;
+          place: string;
+        };
+        Update: {
+          count?: number;
+          first_seen?: string;
+          last_seen?: string;
+          message?: string;
+          place?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -1260,6 +1285,10 @@ export type Database = {
         Args: { p_actor: string; p_member_id: string };
         Returns: undefined;
       };
+      log_app_error: {
+        Args: { p_message: string; p_place: string };
+        Returns: undefined;
+      };
       log_sign_in: { Args: Record<PropertyKey, never>; Returns: undefined };
       my_join_request: {
         Args: Record<PropertyKey, never>;
@@ -1314,6 +1343,10 @@ export type Database = {
         Returns: undefined;
       };
       start_new_months: { Args: Record<PropertyKey, never>; Returns: number };
+      undo_delete: {
+        Args: { p_id: string; p_table: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       deposit_type: "deposit" | "refund";

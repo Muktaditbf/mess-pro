@@ -2,8 +2,9 @@
 
 import { Bell, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
-import { attention, type Attention } from "@/actions/attention";
+import { useEffect, useState } from "react";
+import type { Attention } from "@/actions/attention";
+import { useMenu } from "@/components/use-menu";
 import { Link, usePathname } from "@/i18n/navigation";
 import { formatCount } from "@/lib/format";
 
@@ -16,34 +17,18 @@ export function NotificationsBell() {
   const locale = useLocale();
   const pathname = usePathname();
   const [data, setData] = useState<Attention | null>(null);
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const { open, setOpen, box } = useMenu();
 
   useEffect(() => {
     let live = true;
-    attention()
-      .then((a) => live && setData(a))
+    fetch("/api/attention")
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((a: Attention | null) => live && setData(a))
       .catch(() => {}); // the bell is a convenience: a failed count just stays as it was
     return () => {
       live = false;
     };
   }, [pathname]);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      if (e instanceof MouseEvent && box.current?.contains(e.target as Node))
-        return;
-      setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
 
   if (!data) return null;
   const items = (
@@ -65,6 +50,7 @@ export function NotificationsBell() {
       <button
         type="button"
         aria-expanded={open}
+        data-tip={t("bell.label")}
         aria-label={
           total > 0
             ? t("bell.labelCount", { count: formatCount(total, locale) })
@@ -80,39 +66,37 @@ export function NotificationsBell() {
           </span>
         )}
       </button>
-      {open && (
-        <div className="glass absolute top-full right-0 z-50 mt-2 w-72 rounded-2xl border border-line p-2 shadow-raised">
-          <p className="px-3 pt-2 pb-1 text-[13px] font-medium text-ink-muted">
-            {t(data.manager ? "bell.headingManager" : "bell.headingMember")}
-          </p>
-          {items.length === 0 ? (
-            <p className="px-3 pb-3 text-[15px]">{t("bell.none")}</p>
-          ) : (
-            <ul>
-              {items.map((i) => (
-                <li key={i.text}>
-                  <Link
-                    href={i.href}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-[15px] hover:bg-accent"
-                  >
-                    <span className="flex items-center gap-3">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-tone font-semibold text-on-tone tabular-nums">
-                        {formatCount(i.n, locale)}
-                      </span>
-                      {i.text}
+      <div
+        hidden={!open}
+        className="menu glass absolute top-full right-0 z-50 mt-2 w-72 rounded-2xl border border-line p-2 shadow-raised max-sm:-right-28 max-sm:origin-[calc(100%-134px)_-8px]"
+      >
+        <p className="px-3 pt-2 pb-1 text-[13px] font-medium text-ink-muted">
+          {t(data.manager ? "bell.headingManager" : "bell.headingMember")}
+        </p>
+        {items.length === 0 ? (
+          <p className="px-3 pb-3 text-[15px]">{t("bell.none")}</p>
+        ) : (
+          <ul>
+            {items.map((i) => (
+              <li key={i.text}>
+                <Link
+                  href={i.href}
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-[15px] hover:bg-accent"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-tone font-semibold text-on-tone tabular-nums">
+                      {formatCount(i.n, locale)}
                     </span>
-                    <ChevronRight
-                      className="size-4 text-ink-muted"
-                      aria-hidden
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+                    {i.text}
+                  </span>
+                  <ChevronRight className="size-4 text-ink-muted" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

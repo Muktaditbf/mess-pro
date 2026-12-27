@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { messWithTwo, signIn, signUpWithMess } from "./helpers";
+import { messWithTwo, signIn, signUpWithMess, fadeDone } from "./helpers";
 
 async function expectAccessible(page: Page, label: string) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await fadeDone(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -187,12 +189,8 @@ test("every accent colour keeps text readable in both themes, and the choice is 
     }
   }
 
-  // The theme presets bring their own colours (and set light or dark themselves).
-  for (const [theme, scheme] of [
-    ["pearl", "light"],
-    ["emerald", "light"],
-    ["midnight", "dark"],
-  ] as const) {
+  // The Pearl Azure theme brings its own colours.
+  for (const [theme, scheme] of [["pearl", "light"]] as const) {
     await manager.emulateMedia({ colorScheme: scheme });
     for (const path of ["/en/today", "/en/money/balances", "/en/meals/sheet"]) {
       await manager.goto(path);
@@ -215,17 +213,11 @@ test("every accent colour keeps text readable in both themes, and the choice is 
   await manager.goto("/en/meals");
   await expect(manager.locator("html")).toHaveAttribute("data-accent", "blue");
   await menu.click();
-  await manager.getByRole("radio", { name: "Midnight Gold" }).click();
-  await expect(manager.locator("html")).toHaveAttribute(
-    "data-theme",
-    "midnight",
-  );
-  await expect(manager.locator("html")).toHaveClass(/dark/);
+  await manager.getByRole("radio", { name: "Pearl Azure" }).click();
+  await expect(manager.locator("html")).toHaveAttribute("data-theme", "pearl");
+  await expect(manager.locator("html")).not.toHaveClass(/dark/);
   await manager.reload();
-  await expect(manager.locator("html")).toHaveAttribute(
-    "data-theme",
-    "midnight",
-  );
+  await expect(manager.locator("html")).toHaveAttribute("data-theme", "pearl");
   await expect(manager.locator("html")).not.toHaveAttribute("data-accent");
   await menu.click();
   await manager.getByRole("radio", { name: "Aurora" }).click();

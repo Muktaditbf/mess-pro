@@ -39,11 +39,10 @@ export async function sendCode(
     },
   });
   if (error) {
-    console.error("signInWithOtp failed", error);
-    return {
-      step: "email",
-      error: error.status === 429 ? "tooMany" : "sendFailed",
-    };
+    if (error.status === 429) return { step: "email", error: "tooMany" };
+    // Saved for the owner too (lib/error-log.ts): nobody can sign in while this fails.
+    console.error("Sign-in email could not be sent", error);
+    return { step: "email", error: "sendFailed" };
   }
   return { step: "code", email: email.data };
 }

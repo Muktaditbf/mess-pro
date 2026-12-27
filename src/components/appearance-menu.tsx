@@ -3,7 +3,8 @@
 import { Moon, Palette, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useMenu } from "@/components/use-menu";
 import { cn } from "@/lib/utils";
 
 const ACCENTS = [
@@ -14,12 +15,10 @@ const ACCENTS = [
 ] as const;
 type Accent = (typeof ACCENTS)[number]["id"];
 
-// Aurora follows light/dark and the accent; the presets are fixed (see globals.css). Swatches: background, accent.
+// Aurora follows light/dark and the accent; the preset is fixed (see globals.css). Swatches: background, accent.
 const PRESETS = [
   { id: "aurora", mode: null, swatch: ["#f8f1ea", "#15803d"] },
   { id: "pearl", mode: "light", swatch: ["#eaeff6", "#2563eb"] },
-  { id: "emerald", mode: "light", swatch: ["#e9f2ee", "#047857"] },
-  { id: "midnight", mode: "dark", swatch: ["#0a0e18", "#d4af37"] },
 ] as const;
 type Preset = (typeof PRESETS)[number]["id"];
 
@@ -40,7 +39,9 @@ const store = (key: string, value: string | null) => {
 export function AppearanceMenu() {
   const t = useTranslations("chrome");
   const { resolvedTheme, setTheme } = useTheme();
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, box } = useMenu();
+  // Rendered from the first opening on (then only hidden), so it can also close softly.
+  const [used, setUsed] = useState(false);
   // Read when the page loads in the browser; the options only render once the menu is open, so this can't mismatch.
   // From storage, not <html>: while a preset is on, <html> has no data-accent but Aurora's choice is kept.
   const [accent, setAccent] = useState<Accent>(() => {
@@ -57,23 +58,6 @@ export function AppearanceMenu() {
       : ((document.documentElement.getAttribute("data-theme") as Preset) ??
         "aurora"),
   );
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      if (e instanceof MouseEvent && box.current?.contains(e.target as Node))
-        return;
-      setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
 
   const pick = (next: Accent) => {
     setAccent(next);
@@ -101,14 +85,22 @@ export function AppearanceMenu() {
       <button
         type="button"
         aria-label={t("appearance")}
+        data-tip={t("appearance")}
+        data-tip-end=""
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-accent hover:text-ink"
+        onClick={() => {
+          setUsed(true);
+          setOpen((o) => !o);
+        }}
+        className="flex size-11 items-center justify-center rounded-full text-ink-muted hover:bg-accent hover:text-ink"
       >
         <Palette className="size-5" strokeWidth={1.75} aria-hidden />
       </button>
-      {open && (
-        <div className="glass absolute top-full right-0 z-50 mt-2 flex w-64 flex-col gap-4 rounded-2xl border border-line p-4 shadow-raised">
+      {used && (
+        <div
+          hidden={!open}
+          className="menu glass absolute top-full right-0 z-50 mt-2 flex w-64 flex-col gap-4 rounded-2xl border border-line p-4 shadow-raised"
+        >
           <div role="radiogroup" aria-label={t("styleLabel")}>
             <p className="mb-2 text-[13px] font-medium text-ink-muted">
               {t("styleLabel")}
@@ -181,7 +173,7 @@ export function AppearanceMenu() {
                       aria-label={t(`accent_${a.id}`)}
                       onClick={() => pick(a.id)}
                       className={cn(
-                        "size-11 rounded-full border-2 border-transparent transition-transform hover:scale-105",
+                        "size-11 rounded-full border-2 border-transparent",
                         accent === a.id &&
                           "ring-2 ring-ink ring-offset-2 ring-offset-transparent",
                       )}

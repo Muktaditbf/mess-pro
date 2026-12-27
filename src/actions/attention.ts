@@ -1,6 +1,7 @@
 "use server";
 
 import { getSession } from "@/lib/auth";
+import { logError } from "@/lib/error-log";
 
 export type Attention = {
   manager: boolean;
@@ -59,4 +60,9 @@ export async function attention(): Promise<Attention | null> {
         ),
   ]);
   return { manager: !mine, meals: m, entries: b + d, joins: j };
+}
+
+/** A page broke in someone's browser: save it for the owner. Signed-in people only, so nobody can flood it. */
+export async function reportClientError(message: string) {
+  if (await getSession()) logError("browser", String(message).slice(0, 400));
 }

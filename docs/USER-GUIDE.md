@@ -48,6 +48,8 @@ Tap the round **+** button.
 
 A member's entry waits until a manager approves it; it then counts for everyone.
 
+Made a mistake? Open the entry and **hold** the delete button for 2 seconds. An **Undo** button then appears for a moment and brings it back, photo included.
+
 ### 6. Check your money · আপনার হিসাব
 The top of **Today** shows your balance: green = you get money back, red = you owe.
 **Money → The math** (টাকা → হিসাবটা দেখুন) shows exactly how it was worked out.

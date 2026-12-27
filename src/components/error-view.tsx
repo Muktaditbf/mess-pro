@@ -3,6 +3,7 @@
 import { RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
+import { reportClientError } from "@/actions/attention";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
@@ -21,8 +22,11 @@ export function ErrorView({
       : "";
 
   useEffect(() => {
-    if (error) console.error(error);
-  }, [error]);
+    if (!error) return;
+    console.error(error);
+    // A digest means the server had the error and saved it already.
+    if (!digest) reportClientError(String(error)).catch(() => {});
+  }, [error, digest]);
 
   return (
     <section

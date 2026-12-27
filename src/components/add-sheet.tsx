@@ -29,9 +29,11 @@ export function AddSheet() {
       <button
         type="button"
         aria-label={t("title")}
+        data-tip={t("title")}
+        data-open={open || undefined}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex size-14 items-center justify-center rounded-full bg-tone text-on-tone shadow-[0_10px_22px_var(--tone-glow)] transition-transform duration-[120ms] ease-settle active:scale-95 motion-reduce:transition-none"
+        className="plus flex size-14 items-center justify-center rounded-full bg-tone text-on-tone shadow-[0_10px_22px_var(--tone-glow)]"
       >
         <Plus className="size-6" strokeWidth={2.25} aria-hidden />
       </button>

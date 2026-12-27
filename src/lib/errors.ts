@@ -23,6 +23,7 @@ const KNOWN = new Set([
   "needs_approval",
   "future_date",
   "linked_to_bazar",
+  "undo_expired",
 ]);
 
 /** `pending`: a member's change was sent for approval instead of being applied. */

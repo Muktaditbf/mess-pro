@@ -122,9 +122,16 @@ export async function closeFinishedMonths() {
       monthId: m.id,
       result: outcome.ok ? "closed" : outcome.error,
     });
-    // Waiting entries are normal (it retries tomorrow); anything else needs a person, so make it show in the logs.
-    if (!outcome.ok && outcome.error !== "pending_entries")
-      console.error(`month ${m.id} could not close: ${outcome.error}`);
+    // Waiting entries are normal (it retries tomorrow). A month without meals, or one before a closed month, is for
+    // the mess to sort out: a note in the logs. Anything else is a fault, so it alerts the owner (error-log.ts).
+    if (!outcome.ok && outcome.error !== "pending_entries") {
+      const forTheMess = ["no_meals", "later_month_closed"].includes(
+        outcome.error,
+      );
+      console[forTheMess ? "warn" : "error"](
+        `month ${m.id} could not close: ${outcome.error}`,
+      );
+    }
   }
   return results;
 }

@@ -20,8 +20,11 @@ import {
   saveBazar,
   saveBill,
   saveDeposit,
+  undoDelete,
 } from "@/actions/money";
 import { FieldError } from "@/components/action-feedback";
+import { HoldButton } from "@/components/hold-button";
+import { useUndoToast } from "@/components/undo-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,19 +64,38 @@ function useOutcome(
   return state && !state.ok ? te(state.error) : undefined;
 }
 
-function useDelete(onDone?: () => void) {
+/** Hold to delete, then "Deleted" with Undo. Sits apart from Save. */
+function DeleteButton({
+  table,
+  id,
+  action,
+  onDone,
+}: {
+  table: Parameters<typeof undoDelete>[0];
+  id: string;
+  action: (id: string) => Promise<ActionResult>;
+  onDone?: () => void;
+}) {
   const t = useTranslations("forms");
   const te = useTranslations("errors");
+  const undoToast = useUndoToast();
   const [pending, start] = useTransition();
-  const run = (action: () => Promise<ActionResult>) =>
-    start(async () => {
-      const result = await attempt(action);
-      if (result.ok) {
-        toast.success(t("deleted"));
-        onDone?.();
-      } else toast.error(te(result.error));
-    });
-  return { pending, run };
+  return (
+    <HoldButton
+      label={t("holdToDelete")}
+      disabled={pending}
+      className="ml-auto"
+      onHeld={() =>
+        start(async () => {
+          const result = await attempt(() => action(id));
+          if (result.ok) {
+            undoToast(t("deleted"), () => undoDelete(table, id));
+            onDone?.();
+          } else toast.error(te(result.error));
+        })
+      }
+    />
+  );
 }
 
 function AmountField({ defaultValue }: { defaultValue?: number }) {
@@ -167,7 +189,6 @@ export function BazarForm({
     isManager || entry ? t("saved") : t("savedPending"),
     onDone,
   );
-  const del = useDelete(onDone);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -280,14 +301,12 @@ export function BazarForm({
           {isManager || entry ? t("save") : t("sendForApproval")}
         </Button>
         {entry && (
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={del.pending}
-            onClick={() => del.run(() => deleteBazar(entry.id))}
-          >
-            {t("delete")}
-          </Button>
+          <DeleteButton
+            table="bazar_entries"
+            id={entry.id}
+            action={deleteBazar}
+            onDone={onDone}
+          />
         )}
       </div>
     </form>
@@ -319,7 +338,6 @@ export function DepositForm({
     isManager || entry ? t("saved") : t("savedPending"),
     onDone,
   );
-  const del = useDelete(onDone);
 
   return (
     <form
@@ -434,14 +452,12 @@ export function DepositForm({
           {isManager || entry ? t("save") : t("sendForApproval")}
         </Button>
         {entry && (
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={del.pending}
-            onClick={() => del.run(() => deleteDeposit(entry.id))}
-          >
-            {t("delete")}
-          </Button>
+          <DeleteButton
+            table="deposits"
+            id={entry.id}
+            action={deleteDeposit}
+            onDone={onDone}
+          />
         )}
       </div>
     </form>
@@ -468,8 +484,8 @@ export function BillForm({
   const t = useTranslations("forms");
   const locale = useLocale();
   const [state, action, saving] = useActionState(safeSaveBill, null);
+  const [editedAfter, setEditedAfter] = useState<typeof state>(null);
   const error = useOutcome(state, t("saved"), onDone);
-  const del = useDelete(onDone);
   const [amount, setAmount] = useState(
     entry ? takaInputValue(entry.amount) : "",
   );
@@ -494,7 +510,11 @@ export function BillForm({
   const gap = total - shared;
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      action={action}
+      onChange={() => setEditedAfter(state)}
+      className="flex flex-col gap-4"
+    >
       {entry && <input type="hidden" name="id" value={entry.id} />}
       <input type="hidden" name="monthId" value={monthId} />
       <div>
@@ -606,6 +626,12 @@ export function BillForm({
         />
         {t("recurring")}
       </label>
+      {state &&
+        !state.ok &&
+        state.error === "possible_duplicate_bill" &&
+        editedAfter !== state && (
+          <input type="hidden" name="allowDuplicate" value="1" />
+        )}
       <FieldError id="bill-error" message={error} />
       <div className="flex flex-wrap gap-2">
         <Button
@@ -615,14 +641,12 @@ export function BillForm({
           {t("save")}
         </Button>
         {entry && (
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={del.pending}
-            onClick={() => del.run(() => deleteBill(entry.id))}
-          >
-            {t("delete")}
-          </Button>
+          <DeleteButton
+            table="bills"
+            id={entry.id}
+            action={deleteBill}
+            onDone={onDone}
+          />
         )}
       </div>
     </form>
