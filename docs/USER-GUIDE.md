@@ -17,7 +17,7 @@ A month in your mess, step by step. Works on any phone or laptop browser; no app
 Open **[mess-pro-app.vercel.app](https://mess-pro-app.vercel.app)**, type your email and tap **Send code**.
 A 6-digit code arrives by email; type it in. No password to remember.
 
-> **Install it like an app:** Android Chrome → menu → **Add to Home screen**. iPhone Safari → Share → **Add to Home Screen**.
+> **Install it like an app:** Android: [download the app](https://muktaditbf.github.io/mess-pro/), or Chrome → menu → **Add to Home screen**. iPhone Safari → Share → **Add to Home Screen**.
 
 ### 2. Join your mess · মেসে যোগ দিন
 Your manager either:

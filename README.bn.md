@@ -8,7 +8,7 @@
 
 **প্রতিদিনের মিল · বাজার · জমা · বিল · নিজে থেকেই মিল রেট · গুগল শিটের সাথে দুই দিকেই মিল · বাংলা + English**
 
-[**অ্যাপ খুলুন**](https://mess-pro-app.vercel.app) · [ব্যবহারের নিয়ম](docs/USER-GUIDE.md) · [Read in English](README.md)
+[**অ্যাপ খুলুন**](https://mess-pro-app.vercel.app) · [**Android অ্যাপ**](https://muktaditbf.github.io/mess-pro/) · [ব্যবহারের নিয়ম](docs/USER-GUIDE.md) · [Read in English](README.md)
 
 <img src="docs/screenshots/demo.gif" width="300" alt="Mess Pro-তে আগামীকালের রাতের মিল বন্ধ করা">
 

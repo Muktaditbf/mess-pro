@@ -10,7 +10,7 @@
 
 মেসের হিসাব নিয়ে আর ঝগড়া না।
 
-[**Open the app**](https://mess-pro-app.vercel.app) · [User guide](docs/USER-GUIDE.md) · [বাংলায় পড়ুন](README.bn.md) · [Architecture](docs/ARCHITECTURE.md) · [Self-hosting](docs/SELF-HOSTING.md)
+[**Open the app**](https://mess-pro-app.vercel.app) · [**Android app**](https://muktaditbf.github.io/mess-pro/) · [User guide](docs/USER-GUIDE.md) · [বাংলায় পড়ুন](README.bn.md) · [Architecture](docs/ARCHITECTURE.md) · [Self-hosting](docs/SELF-HOSTING.md)
 
 [![CI](https://github.com/Muktaditbf/mess-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/Muktaditbf/mess-pro/actions/workflows/ci.yml)
 ![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)
