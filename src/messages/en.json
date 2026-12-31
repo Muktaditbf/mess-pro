@@ -22,7 +22,9 @@
     "bill": "Bill",
     "billHint": "Rent, gas, electricity, internet",
     "guest": "Guest meal",
-    "guestHint": "Someone eating with you"
+    "guestHint": "Someone eating with you",
+    "due": "Previous due",
+    "dueHint": "Old due or extra money from before"
   },
   "chrome": {
     "theme": "Switch between light and dark",
@@ -498,7 +500,10 @@
     "mealAskApproved": "{actor} approved {member}’s meal change for {date}",
     "mealAskApprovedRegular": "{actor} approved {member}’s new regular meals",
     "mealAskRejected": "{actor} rejected {member}’s meal change for {date}",
-    "mealAskRejectedRegular": "{actor} rejected {member}’s change to regular meals"
+    "mealAskRejectedRegular": "{actor} rejected {member}’s change to regular meals",
+    "dueSet": "{actor} set {member}'s previous due to {amount}",
+    "extraSet": "{actor} set {member}'s extra money from before to {amount}",
+    "previousRemoved": "{actor} removed {member}'s previous balance"
   },
   "activityPage": {
     "title": "Activity",
@@ -609,7 +614,15 @@
     "undo": "Undo",
     "undone": "Put back",
     "draftKept": "We kept what you typed.",
-    "draftAgain": "Start again"
+    "draftAgain": "Start again",
+    "addDue": "Previous due",
+    "dueIntro": "What someone owed, or had extra, before {month}. Their balance starts from it.",
+    "dueSide": "They owed money",
+    "extraSide": "They had extra money",
+    "dueCarried": "{amount} already came over from last month; this is added to it.",
+    "dueRemove": "Type 0 to remove it.",
+    "dueCash": "Cash in hand changes too. If someone else had extra money from before, add that as well so the cash matches.",
+    "dueLegend": "Before this month"
   },
   "moneyPage": {
     "title": "Money",
@@ -706,7 +719,8 @@
     "unshared": "{amount} of bazar isn't shared yet because no meals are counted this month.",
     "soFar": "Meals count up to today.",
     "billsDue": "Bills still owed",
-    "billsDueHint": "Bills are collected separately, so “Bills still owed” isn’t part of the balance."
+    "billsDueHint": "Bills are collected separately, so “Bills still owed” isn’t part of the balance.",
+    "addDue": "Add a previous due"
   },
   "mathPage": {
     "title": "Show the math",

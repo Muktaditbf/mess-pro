@@ -200,7 +200,11 @@ export function buildPlan(
   const deposits = choices.sections.deposits
     ? found.deposits.flatMap((d) => {
         const member = who(d.name);
-        return member && d.date
+        // Already entered as their previous due: don't count the same minus twice.
+        const known =
+          d.type === "refund" &&
+          month.openingBalances[member ?? ""] === -poisha(d.amount);
+        return member && d.date && !known
           ? [{ member, date: d.date, amount: poisha(d.amount), type: d.type }]
           : [];
       })
@@ -277,7 +281,10 @@ export function buildPlan(
       mealsSame,
       deposits: {
         count: deposits?.length ?? 0,
-        total: sum(deposits),
+        total: (deposits ?? []).reduce(
+          (a, d) => a + (d.type === "refund" ? -d.amount : d.amount),
+          0,
+        ),
         replaced: deposits ? fromImport(month.deposits) : 0,
         appEntered: deposits ? notImported(month.deposits) : 0,
       },

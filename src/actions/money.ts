@@ -8,7 +8,7 @@ import { closeMonthNow } from "@/lib/close-month";
 import { monthKey } from "@/lib/data";
 import { errorKey, fail, ok, type ActionResult } from "@/lib/errors";
 import { dhakaToday } from "@/lib/format";
-import { parseTaka } from "@/lib/money";
+import { asciiDigits, parseTaka } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Every action re-checks the session. The database enforces the same rules again (RLS + triggers):
@@ -238,6 +238,30 @@ async function closeIfFinished(messId: string, monthId: string) {
   const result = await closeMonthNow(messId, monthId, null);
   if (!result.ok && result.error !== "pending_entries")
     console.error("closing a finished month failed", result.error);
+}
+
+// ---------------------------------------------------------------- a balance from before
+/** What someone owed (or had extra) before this month started: their balance starts from it. 0 removes it. */
+export async function savePreviousBalance(
+  _prev: ActionResult | null,
+  form: FormData,
+): Promise<ActionResult> {
+  const session = await memberSession();
+  if (!session) return fail("not_signed_in");
+  const input = z
+    .object({ monthId: id, memberId: id, side: z.enum(["due", "extra"]) })
+    .safeParse(Object.fromEntries(form));
+  const typed = asciiDigits(String(form.get("amount") ?? "").trim());
+  const amount = typed === "0" ? 0 : parseTaka(typed);
+  if (!input.success || amount === null) return fail("invalid");
+  const { error } = await session.supabase.rpc("set_previous_balance", {
+    p_month_id: input.data.monthId,
+    p_member_id: input.data.memberId,
+    p_amount: input.data.side === "due" ? -amount : amount,
+  });
+  if (error) return fail(errorKey(error));
+  await changed();
+  return ok();
 }
 
 // ---------------------------------------------------------------- deposits and refunds

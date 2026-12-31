@@ -2,6 +2,7 @@
 
 import {
   Banknote,
+  History,
   Plus,
   ReceiptText,
   ShoppingBasket,
@@ -17,6 +18,7 @@ const actions = [
   { key: "deposit", icon: Banknote },
   { key: "bill", icon: ReceiptText },
   { key: "guest", icon: UserPlus },
+  { key: "due", icon: History },
 ] as const;
 
 /** The dock's + button: a short menu of things to add, each opening its form. */

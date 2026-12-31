@@ -12,6 +12,8 @@ import {
   formatCount,
   formatTaka,
 } from "@/lib/format";
+import { Link } from "@/i18n/navigation";
+import { monthKey } from "@/lib/data";
 import { loadReport } from "@/lib/report";
 import { cn } from "@/lib/utils";
 
@@ -196,6 +198,14 @@ async function BalancesContent({
           </tfoot>
         </table>
       </div>
+      {session.member.isManager && month.status === "open" && (
+        <Link
+          href={`/add/due?month=${monthKey(month)}`}
+          className="inline-flex min-h-11 items-center self-start text-[15px] font-medium underline underline-offset-4"
+        >
+          {t("addDue")}
+        </Link>
+      )}
       <p className="text-[14px] text-ink-muted">
         {t("paidHint")} {separate && t("billsDueHint")}
       </p>

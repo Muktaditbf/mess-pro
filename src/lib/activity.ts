@@ -30,7 +30,13 @@ export type Sentence = { key: string; values: Record<string, string> };
 /** Activity filter groups. */
 export const KINDS = {
   meals: ["meals", "meal_requests"],
-  money: ["bazar_entries", "deposits", "bills", "bill_payments"],
+  money: [
+    "bazar_entries",
+    "deposits",
+    "bills",
+    "bill_payments",
+    "previous_balance",
+  ],
   members: ["mess_members", "join_requests", "mess_invites"],
   signins: ["auth"],
   mess: [
@@ -149,6 +155,18 @@ export function describe(row: AuditRow, ctx: ActivityContext): Sentence[] {
         ];
       }
       return [s("depositEdited", values)];
+    }
+
+    case "previous_balance": {
+      const amount = Number(n.amount_poisha);
+      const key =
+        amount < 0 ? "dueSet" : amount > 0 ? "extraSet" : "previousRemoved";
+      return [
+        s(key, {
+          member: ctx.memberName(n.member_id),
+          amount: ctx.money(Math.abs(amount)),
+        }),
+      ];
     }
 
     case "bills": {

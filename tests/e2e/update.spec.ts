@@ -158,3 +158,32 @@ test("sign-in cookies can't be read by the page", async ({ page }) => {
   expect(cookies.every((c) => c.httpOnly)).toBe(true);
   expect(await page.evaluate(() => document.cookie)).not.toContain("sb-");
 });
+
+test("a previous due starts someone's balance below zero, and 0 removes it", async ({
+  page,
+}) => {
+  await signUpWithMess(page);
+  await page.goto("/en/money/balances");
+  await page.getByRole("link", { name: "Add a previous due" }).click();
+  await expect(page.getByLabel("They owed money")).toBeChecked();
+  await page.getByLabel("Amount (৳)").fill("500");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/\/en\/money\/balances\?month=/);
+  const mine = page.getByRole("row", { name: /Rafi Ahmed/ });
+  await expect(mine).toContainText("−৳500");
+  await expect(mine).toContainText("owe");
+
+  // What is saved shows again; the activity page tells everyone.
+  await page.getByRole("link", { name: "Add a previous due" }).click();
+  await expect(page.getByLabel("Amount (৳)")).toHaveValue("500");
+  await page.getByLabel("Amount (৳)").fill("0");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/\/en\/money\/balances\?month=/);
+  await expect(page.getByRole("row", { name: /Rafi Ahmed/ })).not.toContainText(
+    "500",
+  );
+  await page.goto("/en/mess/activity");
+  await expect(
+    page.getByText("Rafi Ahmed set Rafi Ahmed's previous due to ৳500"),
+  ).toBeVisible();
+});

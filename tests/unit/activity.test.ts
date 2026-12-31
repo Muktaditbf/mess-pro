@@ -239,6 +239,24 @@ group("bill payments and linked accounts", () => {
     ).toBe("billPaymentClaimed");
   });
 
+  it("says a previous due, extra money, and its removal apart", () => {
+    const key = (amount: number) =>
+      describe(
+        row({
+          table_name: "previous_balance",
+          action: "UPDATE",
+          actor_id: "u2",
+          new: { member_id: "m1", amount_poisha: amount },
+        }),
+        ctx,
+      )[0].key;
+    expect([-500, 500, 0].map(key)).toEqual([
+      "dueSet",
+      "extraSet",
+      "previousRemoved",
+    ]);
+  });
+
   it("says when someone starts signing in to their existing member row", () => {
     expect(
       describe(

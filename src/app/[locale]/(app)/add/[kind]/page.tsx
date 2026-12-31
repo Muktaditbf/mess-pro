@@ -12,17 +12,18 @@ import {
   monthKey,
   pickMonth,
 } from "@/lib/data";
-import { dhakaToday } from "@/lib/format";
+import { dhakaToday, formatMonth } from "@/lib/format";
 import { activePeople, billCategories } from "@/lib/people";
 import { AddForm } from "./add-form";
 
-const KINDS = ["bazar", "deposit", "bill", "guest"] as const;
+const KINDS = ["bazar", "deposit", "bill", "guest", "due"] as const;
 type Kind = (typeof KINDS)[number];
 const titleKey = {
   bazar: "addBazar",
   deposit: "addDeposit",
   bill: "addBill",
   guest: "addGuest",
+  due: "addDue",
 } as const;
 
 export async function generateMetadata({
@@ -41,18 +42,31 @@ export function generateStaticParams() {
 
 export default async function AddPage({
   params,
+  searchParams,
 }: PageProps<"/[locale]/add/[kind]">) {
   const { locale, kind } = await params;
   if (!KINDS.includes(kind as Kind)) notFound();
   setRequestLocale(locale);
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <AddContent locale={locale} kind={kind as Kind} />
+      <AddContent
+        locale={locale}
+        kind={kind as Kind}
+        searchParams={searchParams}
+      />
     </Suspense>
   );
 }
 
-async function AddContent({ locale, kind }: { locale: string; kind: Kind }) {
+async function AddContent({
+  locale,
+  kind,
+  searchParams,
+}: {
+  locale: string;
+  kind: Kind;
+  searchParams: PageProps<"/[locale]/add/[kind]">["searchParams"];
+}) {
   const session = await requireMember(locale);
   const { member, supabase } = session;
   const t = await getTranslations("forms");
@@ -72,7 +86,20 @@ async function AddContent({ locale, kind }: { locale: string; kind: Kind }) {
     : await supabase
         .rpc("ensure_months", { p_mess_id: member.messId })
         .then(() => listMonths(supabase, member.messId));
-  const month = pickMonth(months, undefined);
+  // A previous due belongs to the month it was opened from (Balances); everything else to its own date.
+  const asked = kind === "due" ? (await searchParams).month : undefined;
+  const month = pickMonth(
+    months,
+    typeof asked === "string" ? asked : undefined,
+  );
+  const { data: opening } =
+    kind === "due" && month
+      ? await supabase
+          .from("opening_balances")
+          .select("member_id, amount_poisha, by_hand_poisha")
+          .eq("month_id", month.id)
+          .throwOnError()
+      : { data: [] };
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-8">
@@ -81,7 +108,7 @@ async function AddContent({ locale, kind }: { locale: string; kind: Kind }) {
         subtitle={member.messName}
         initials={initials(member.displayName)}
       />
-      {kind === "bill" && !member.isManager ? (
+      {(kind === "bill" || kind === "due") && !member.isManager ? (
         <p className="text-[16px] text-ink-muted">{t("managersOnly")}</p>
       ) : (
         <AddForm
@@ -92,6 +119,17 @@ async function AddContent({ locale, kind }: { locale: string; kind: Kind }) {
           isManager={member.isManager}
           today={dhakaToday()}
           monthId={month?.id ?? ""}
+          monthKey={month ? monthKey(month) : ""}
+          monthName={month ? formatMonth(month.year, month.month, locale) : ""}
+          previous={Object.fromEntries(
+            (opening ?? []).map((o) => [
+              o.member_id,
+              {
+                byHand: o.by_hand_poisha,
+                carried: o.amount_poisha - o.by_hand_poisha,
+              },
+            ]),
+          )}
           cutoffs={cutoffs}
           billsMode={billsMode}
         />

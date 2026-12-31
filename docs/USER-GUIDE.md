@@ -88,6 +88,7 @@ On Today, **Cooking today** shows how many meals to cook. **Send to cook** opens
 Nothing to calculate.
 
 1. **Money → Balances**: who gets money back, who owes, and why.
+   Someone already owed money before Mess Pro? **+ → Previous due** (managers): their balance starts from it.
 2. **Money → Statement**: print it, save it as PDF, share it on WhatsApp, or download it as Excel.
 3. On the **1st**, the month closes by itself. Leftover balances move into the new month, and the old month is locked.
 

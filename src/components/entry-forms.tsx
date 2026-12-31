@@ -20,6 +20,7 @@ import {
   saveBazar,
   saveBill,
   saveDeposit,
+  savePreviousBalance,
   undoDelete,
 } from "@/actions/money";
 import { FieldError } from "@/components/action-feedback";
@@ -39,6 +40,7 @@ import { resizeImage } from "@/lib/resize-image";
 const safeSaveBazar = safe(saveBazar);
 const safeSaveDeposit = safe(saveDeposit);
 const safeSaveBill = safe(saveBill);
+const safeSavePrevious = safe(savePreviousBalance);
 
 export type Person = { id: string; name: string };
 
@@ -460,6 +462,92 @@ export function DepositForm({
           />
         )}
       </div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------- a balance from before
+export type Previous = Record<string, { byHand: number; carried: number }>;
+
+/** An old due or extra money from before the month: the person's balance starts from it. Managers only. */
+export function PreviousDueForm({
+  people,
+  monthId,
+  monthName,
+  previous,
+  onDone,
+}: {
+  people: Person[];
+  monthId: string;
+  monthName: string;
+  previous: Previous;
+  onDone?: () => void;
+}) {
+  const uid = useId();
+  const locale = useLocale();
+  const t = useTranslations("forms");
+  const [memberId, setMemberId] = useState(people[0]?.id ?? "");
+  const [state, action, saving] = useActionState(safeSavePrevious, null);
+  const error = useOutcome(state, t("saved"), onDone);
+  const { byHand, carried } = previous[memberId] ?? { byHand: 0, carried: 0 };
+
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <p className="text-[15px] text-ink-muted">
+        {t("dueIntro", { month: monthName })}
+      </p>
+      <input type="hidden" name="monthId" value={monthId} />
+      <div>
+        <Label htmlFor={`${uid}-memberId`}>{t("member")}</Label>
+        <select
+          id={`${uid}-memberId`}
+          name="memberId"
+          value={memberId}
+          onChange={(e) => setMemberId(e.target.value)}
+          className={selectClass}
+        >
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {/* Choosing another person shows what is saved for them. */}
+      <div key={memberId} className="flex flex-col gap-4">
+        <fieldset>
+          <legend className="text-sm font-medium">{t("dueLegend")}</legend>
+          <div className="mt-1 flex flex-wrap gap-x-5">
+            {(["due", "extra"] as const).map((side) => (
+              <label
+                key={side}
+                className="flex min-h-11 items-center gap-2 text-[16px]"
+              >
+                <input
+                  type="radio"
+                  name="side"
+                  value={side}
+                  defaultChecked={byHand > 0 === (side === "extra")}
+                  className="size-5 accent-[var(--night)]"
+                />
+                {t(`${side}Side`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <AmountField defaultValue={Math.abs(byHand)} />
+      </div>
+      <p className="text-[14px] text-ink-muted">
+        {carried !== 0 && (
+          <>{t("dueCarried", { amount: formatTaka(carried, locale) })} </>
+        )}
+        {byHand !== 0 && <>{t("dueRemove")} </>}
+        {t("dueCash")}
+      </p>
+      <FieldError id="previous-error" message={error} />
+      <Button type="submit" disabled={saving} className="self-start">
+        {t("save")}
+      </Button>
     </form>
   );
 }

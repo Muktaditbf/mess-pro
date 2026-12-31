@@ -258,12 +258,13 @@ function findDepositRounds(
         last = k;
         for (const round of rounds) {
           const amount = numberIn(at(grid, k, round.col));
-          if (amount === null || amount <= 0) continue;
+          if (!amount) continue;
           found.push({
             name: String(name).trim(),
             date: month ? `${month}-${String(round.day).padStart(2, "0")}` : "",
-            amount,
-            type: "deposit",
+            // A minus is money the person owes: the same as a refund, never a smaller deposit.
+            amount: Math.abs(amount),
+            type: amount < 0 ? "refund" : "deposit",
           });
         }
       }
@@ -344,7 +345,7 @@ function findLists(grid: Grid, regions: Region[]) {
       const amount = numberIn(at(grid, k, cols.amount));
       if (!date) break; // "Total Cost" row or the end
       region.r1 = k;
-      if (amount === null || amount <= 0 || skip(k, cols)) continue;
+      if (!amount || (isBazar && amount < 0) || skip(k, cols)) continue;
       const name =
         cols.name !== undefined
           ? String(at(grid, k, cols.name) ?? "").trim()
@@ -366,10 +367,11 @@ function findLists(grid: Grid, regions: Region[]) {
         deposits.push({
           name,
           date,
-          amount,
+          amount: Math.abs(amount),
           type:
-            cols.type !== undefined &&
-            isWord(at(grid, k, cols.type), WORDS.refund)
+            amount < 0 ||
+            (cols.type !== undefined &&
+              isWord(at(grid, k, cols.type), WORDS.refund))
               ? "refund"
               : "deposit",
         });

@@ -278,6 +278,40 @@ describe("the import plan and its preview", () => {
     "excel",
   );
 
+  it("keeps a minus deposit as money owed, unless it is already their previous due", () => {
+    const grid = messSheet();
+    grid[2][2] = -500; // Rafi, first round
+    const minus = detect(grid);
+    expect(minus.deposits[0]).toEqual({
+      name: "Rafi",
+      date: "2026-11-01",
+      amount: 500,
+      type: "refund",
+    });
+    const run = (openingBalances: Record<string, number>) =>
+      buildPlan(
+        minus,
+        {
+          names: { rafi: "a", karim: "b", sabbir: "skip", khala: "skip" },
+          sections: {
+            meals: false,
+            deposits: true,
+            bazar: false,
+            bills: false,
+          },
+          billsPaid: true,
+        },
+        { ...month, openingBalances },
+        "excel",
+      );
+    // -500 + 300 (Rafi) + 1000 (Karim)
+    expect(run({}).preview.deposits).toMatchObject({ count: 3, total: 80_000 });
+    expect(run({ a: -50_000 }).preview.deposits).toMatchObject({
+      count: 2,
+      total: 130_000,
+    });
+  });
+
   it("lists each person once, however the sheet spells them", () => {
     expect(Object.keys(keys).sort()).toEqual([
       "karim",

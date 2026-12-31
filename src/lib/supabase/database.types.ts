@@ -1096,6 +1096,7 @@ export type Database = {
       opening_balances: {
         Row: {
           amount_poisha: number;
+          by_hand_poisha: number;
           member_id: string;
           mess_id: string;
           month_id: string;
@@ -1103,12 +1104,14 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_poisha: number;
+          by_hand_poisha?: number;
           member_id: string;
           mess_id: string;
           month_id: string;
         };
         Update: {
           amount_poisha?: number;
+          by_hand_poisha?: number;
           member_id?: string;
           mess_id?: string;
           month_id?: string;
@@ -1340,6 +1343,10 @@ export type Database = {
       };
       set_mess_sheet: {
         Args: { p_actor: string; p_mess_id: string; p_sheet_id?: string };
+        Returns: undefined;
+      };
+      set_previous_balance: {
+        Args: { p_amount: number; p_member_id: string; p_month_id: string };
         Returns: undefined;
       };
       start_new_months: { Args: Record<PropertyKey, never>; Returns: number };
