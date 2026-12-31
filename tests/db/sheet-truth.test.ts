@@ -272,22 +272,18 @@ describe("syncing with the mess's own sheet", () => {
     ]);
   });
 
-  it("meals written in the sheet for a later day count now (future meals)", async () => {
-    const last = days; // the month's last day
-    test(last > Number(today.slice(8)));
-    grid[1 + last][9] = 2; // Bilu, last day of the month
-    await sync(api);
-    expect(await meal(bilu, day(last))).toEqual({
-      breakfast: 1,
-      dinner: 1,
-      breakfast_set: true,
-    });
-  });
+  // On the month's last day there is no later day to write.
+  const last = days;
+  it.skipIf(last <= Number(today.slice(8)))(
+    "meals written in the sheet for a later day count now (future meals)",
+    async () => {
+      grid[1 + last][9] = 2; // Bilu, last day of the month
+      await sync(api);
+      expect(await meal(bilu, day(last))).toEqual({
+        breakfast: 1,
+        dinner: 1,
+        breakfast_set: true,
+      });
+    },
+  );
 });
-
-function test(condition: boolean) {
-  if (!condition)
-    console.warn(
-      "today is the month's last day: the future-meal case can't be checked today",
-    );
-}

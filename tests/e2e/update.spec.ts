@@ -173,15 +173,25 @@ test("a previous due starts someone's balance below zero, and 0 removes it", asy
   await expect(mine).toContainText("−৳500");
   await expect(mine).toContainText("owe");
 
+  // 1000 paid in on top of the due: 500 left, on Deposits and as the balance.
+  await page.goto("/en/add/deposit");
+  await page.getByLabel("Amount (৳)").fill("1000");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/\/en\/money\/deposits$/);
+  for (const name of [/^Rafi Ahmed/, /^Total/])
+    await expect(
+      page.getByRole("row", { name }).getByRole("cell").last(),
+    ).toHaveText("৳500");
+  await page.goto("/en/money/balances");
+  await expect(mine).toContainText("+৳500");
+
   // What is saved shows again; the activity page tells everyone.
   await page.getByRole("link", { name: "Add a previous due" }).click();
   await expect(page.getByLabel("Amount (৳)")).toHaveValue("500");
   await page.getByLabel("Amount (৳)").fill("0");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/en\/money\/balances\?month=/);
-  await expect(page.getByRole("row", { name: /Rafi Ahmed/ })).not.toContainText(
-    "500",
-  );
+  await expect(mine).toContainText("+৳1,000");
   await page.goto("/en/mess/activity");
   await expect(
     page.getByText("Rafi Ahmed set Rafi Ahmed's previous due to ৳500"),

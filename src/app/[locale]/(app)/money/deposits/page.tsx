@@ -59,9 +59,8 @@ export default async function DepositsPage({
           // Last month's balance comes in as money (or as money owed) — closing carries it here.
           const opening = (id: string) =>
             report.members.find((x) => x.id === id)?.ledger.openingBalance ?? 0;
-          const carried = (id: string) => Math.max(0, opening(id));
           const showCarried = rows.some((m) => opening(m.id) !== 0);
-          const total = (id: string) => cell(id) + carried(id);
+          const total = (id: string) => cell(id) + opening(id);
           const grand = rows.reduce((a, m) => a + total(m.id), 0);
           const num =
             "border-b border-line px-3 py-3 text-right tabular-nums whitespace-nowrap";
@@ -167,7 +166,7 @@ export default async function DepositsPage({
                           {showCarried && (
                             <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                               {money(
-                                rows.reduce((a, m) => a + carried(m.id), 0),
+                                rows.reduce((a, m) => a + opening(m.id), 0),
                               )}
                             </td>
                           )}

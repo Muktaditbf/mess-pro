@@ -955,7 +955,7 @@
   },
   "depositsPage": {
     "board": "Who paid in, and when",
-    "boardHint": "Each column is a day money came in, after what each person brought from last month. Waiting and refused entries aren’t counted.",
+    "boardHint": "Each column is a day money came in, after what each person brought or owed from last month. A due is taken off the total. Waiting and refused entries aren’t counted.",
     "none": "No deposits this month yet.",
     "member": "Member",
     "total": "Total",
