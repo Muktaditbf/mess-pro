@@ -1,11 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useTransition } from "react";
-import { toast } from "sonner";
 import { cancelMealRequest, decideMealRequest } from "@/actions/meals";
 import { Button } from "@/components/ui/button";
-import { attempt, type ActionResult } from "@/lib/errors";
+import { useAnswer } from "@/components/use-answer";
 import { formatCount, formatShortDate } from "@/lib/format";
 
 type Request = {
@@ -31,17 +29,9 @@ export function MealRequests({
 }) {
   const t = useTranslations("mealRequests");
   const tm = useTranslations("today.meals");
-  const te = useTranslations("errors");
   const locale = useLocale();
-  const [pending, start] = useTransition();
+  const { gone, answer } = useAnswer();
   if (requests.length === 0) return null;
-
-  const run = (call: () => Promise<ActionResult>, done: string) =>
-    start(async () => {
-      const result = await attempt(call);
-      if (result.ok) toast.success(done);
-      else toast.error(te(result.error));
-    });
 
   const state = (v: number | boolean) =>
     v === true || v === 1 ? tm("on") : v === 0.5 ? tm("half") : tm("off");
@@ -63,7 +53,10 @@ export function MealRequests({
   };
 
   return (
-    <section aria-labelledby="meal-requests-heading">
+    <section
+      aria-labelledby="meal-requests-heading"
+      hidden={requests.every((r) => gone.includes(r.id))}
+    >
       <h2
         id="meal-requests-heading"
         className="font-heading text-[20px] font-semibold"
@@ -81,49 +74,64 @@ export function MealRequests({
           return (
             <li
               key={r.id}
-              className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-2"
+              data-gone={gone.includes(r.id) || undefined}
+              inert={gone.includes(r.id)}
+              className="fold"
             >
-              <span className="flex min-w-0 flex-col">
-                <span className="text-[16px] font-medium">
-                  {isManager ? `${who}, ${when}` : when}
-                </span>
-                <span className="text-[14px] text-ink-muted">{what}</span>
-              </span>
-              <span className="flex gap-2">
-                {isManager ? (
-                  <>
-                    <Button
-                      variant="outline"
-                      disabled={pending}
-                      aria-label={t("rejectFor", { name: who, when })}
-                      onClick={() =>
-                        run(() => decideMealRequest(r.id, false), t("rejected"))
-                      }
-                    >
-                      {t("reject")}
-                    </Button>
-                    <Button
-                      disabled={pending}
-                      aria-label={t("approveFor", { name: who, when })}
-                      onClick={() =>
-                        run(() => decideMealRequest(r.id, true), t("approved"))
-                      }
-                    >
-                      {t("approve")}
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() =>
-                      run(() => cancelMealRequest(r.id), t("cancelled"))
-                    }
-                  >
-                    {t("cancel")}
-                  </Button>
-                )}
-              </span>
+              <div>
+                <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[16px] font-medium">
+                      {isManager ? `${who}, ${when}` : when}
+                    </span>
+                    <span className="text-[14px] text-ink-muted">{what}</span>
+                  </span>
+                  <span className="flex gap-2">
+                    {isManager ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          aria-label={t("rejectFor", { name: who, when })}
+                          onClick={() =>
+                            answer(
+                              r.id,
+                              () => decideMealRequest(r.id, false),
+                              t("rejected"),
+                            )
+                          }
+                        >
+                          {t("reject")}
+                        </Button>
+                        <Button
+                          aria-label={t("approveFor", { name: who, when })}
+                          onClick={() =>
+                            answer(
+                              r.id,
+                              () => decideMealRequest(r.id, true),
+                              t("approved"),
+                            )
+                          }
+                        >
+                          {t("approve")}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          answer(
+                            r.id,
+                            () => cancelMealRequest(r.id),
+                            t("cancelled"),
+                          )
+                        }
+                      >
+                        {t("cancel")}
+                      </Button>
+                    )}
+                  </span>
+                </div>
+              </div>
             </li>
           );
         })}

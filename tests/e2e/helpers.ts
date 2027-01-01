@@ -8,7 +8,7 @@ export function uniqueEmail(name: string) {
   return `${name.toLowerCase()}-${randomUUID().slice(0, 8)}@test.local`;
 }
 
-async function latestCode(email: string): Promise<string> {
+export async function latestCode(email: string): Promise<string> {
   for (let attempt = 0; attempt < 40; attempt++) {
     const search = await fetch(
       `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,

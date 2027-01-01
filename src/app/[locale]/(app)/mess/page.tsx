@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { LogOut } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
@@ -8,7 +7,6 @@ import { isSuperAdmin } from "@/lib/super-admin";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { initials, requireMember } from "@/lib/auth";
 import { dhakaToday } from "@/lib/format";
-import { signOut } from "../../(public)/login/actions";
 import {
   AddOfflineMember,
   DeleteAccount,
@@ -17,6 +15,7 @@ import {
   InviteCard,
   JoinRequests,
   LeaveMess,
+  SignOut,
   UsefulNumbers,
   MemberList,
 } from "./mess-client";
@@ -44,7 +43,6 @@ export default async function MessPage({
 async function MessContent({ locale }: { locale: string }) {
   const { supabase, member, email } = await requireMember(locale);
   const t = await getTranslations("messPage");
-  const tc = await getTranslations("common");
   const today = dhakaToday();
 
   const [
@@ -169,16 +167,7 @@ async function MessContent({ locale }: { locale: string }) {
         <div className="mt-4">
           <LeaveMess messName={member.messName} />
         </div>
-        <form action={signOut} className="mt-6">
-          <input type="hidden" name="locale" value={locale} />
-          <button
-            type="submit"
-            className="-mx-2 flex min-h-12 items-center gap-3 rounded-block px-2 text-[16px] font-medium text-chili transition-colors hover:bg-accent"
-          >
-            <LogOut className="size-5" strokeWidth={1.75} aria-hidden />
-            {tc("signOut")}
-          </button>
-        </form>
+        <SignOut />
         <DeleteAccount />
       </section>
     </div>

@@ -12,12 +12,14 @@ import {
   RefreshCw,
   UserPlus,
   X,
+  LogOut,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { FieldError, useActionToast } from "@/components/action-feedback";
 import { Button } from "@/components/ui/button";
+import { useAnswer } from "@/components/use-answer";
 import {
   Drawer,
   DrawerContent,
@@ -49,6 +51,7 @@ import {
   setMemberLastDay,
   setMemberRole,
 } from "./actions";
+import { signOut } from "../../(public)/login/actions";
 
 const safeAddOfflineMember = safe(addOfflineMember);
 const safeInviteByEmail = safe(inviteByEmail);
@@ -76,10 +79,13 @@ export function JoinRequests({
   offline: { id: string; name: string }[];
 }) {
   const t = useTranslations("messPage");
-  const { pending, run } = useRun();
+  const { gone, answer } = useAnswer();
   const [as, setAs] = useState<Record<string, string>>({});
   return (
-    <section aria-labelledby="requests-heading">
+    <section
+      aria-labelledby="requests-heading"
+      hidden={requests.every((r) => gone.includes(r.id))}
+    >
       <h2
         id="requests-heading"
         className="font-heading text-[20px] font-semibold"
@@ -90,52 +96,59 @@ export function JoinRequests({
         {requests.map((r) => (
           <li
             key={r.id}
-            className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-2"
+            data-gone={gone.includes(r.id) || undefined}
+            inert={gone.includes(r.id)}
+            className="fold"
           >
-            <span className="flex flex-col gap-1">
-              <span className="text-[16px] font-medium">{r.display_name}</span>
-              {offline.length > 0 && (
-                <label className="flex flex-wrap items-center gap-2 text-[14px] text-ink-muted">
-                  {t("approveAs")}
-                  <select
-                    value={as[r.id] ?? ""}
-                    onChange={(e) =>
-                      setAs((prev) => ({ ...prev, [r.id]: e.target.value }))
+            <div>
+              <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-2">
+                <span className="flex flex-col gap-1">
+                  <span className="text-[16px] font-medium">
+                    {r.display_name}
+                  </span>
+                  {offline.length > 0 && (
+                    <label className="flex flex-wrap items-center gap-2 text-[14px] text-ink-muted">
+                      {t("approveAs")}
+                      <select
+                        value={as[r.id] ?? ""}
+                        onChange={(e) =>
+                          setAs((prev) => ({ ...prev, [r.id]: e.target.value }))
+                        }
+                        className="h-11 rounded-[12px] border border-line bg-surface px-3 text-[15px] text-ink"
+                      >
+                        <option value="">{t("asNewMember")}</option>
+                        {offline.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </span>
+                <span className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      answer(r.id, () => decideJoin(r.id, false), t("rejected"))
                     }
-                    className="h-11 rounded-[12px] border border-line bg-surface px-3 text-[15px] text-ink"
                   >
-                    <option value="">{t("asNewMember")}</option>
-                    {offline.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </span>
-            <span className="flex gap-2">
-              <Button
-                variant="outline"
-                disabled={pending}
-                onClick={() =>
-                  run(() => decideJoin(r.id, false), t("rejected"))
-                }
-              >
-                {t("reject")}
-              </Button>
-              <Button
-                disabled={pending}
-                onClick={() =>
-                  run(
-                    () => decideJoin(r.id, true, as[r.id] || undefined),
-                    t("approved", { name: r.display_name }),
-                  )
-                }
-              >
-                {t("approve")}
-              </Button>
-            </span>
+                    {t("reject")}
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      answer(
+                        r.id,
+                        () => decideJoin(r.id, true, as[r.id] || undefined),
+                        t("approved", { name: r.display_name }),
+                      )
+                    }
+                  >
+                    {t("approve")}
+                  </Button>
+                </span>
+              </div>
+            </div>
           </li>
         ))}
       </ul>
@@ -778,6 +791,33 @@ export function LeaveMess({ messName }: { messName: string }) {
   );
 }
 
+/** A full page load: nothing of the person who left stays in this tab, not even for the Back button. */
+const startAfresh = (locale: string) => window.location.replace(`/${locale}`);
+
+export function SignOut() {
+  const tc = useTranslations("common");
+  const te = useTranslations("errors");
+  const locale = useLocale();
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          const result = await attempt(signOut);
+          if (result.ok) startAfresh(locale);
+          else toast.error(te(result.error));
+        })
+      }
+      className="-mx-2 mt-6 flex min-h-12 items-center gap-3 rounded-block px-2 text-[16px] font-medium text-chili transition-colors hover:bg-accent"
+    >
+      <LogOut className="size-5" strokeWidth={1.75} aria-hidden />
+      {tc("signOut")}
+    </button>
+  );
+}
+
 export function DeleteAccount() {
   const t = useTranslations("messPage");
   const tc = useTranslations("common");
@@ -788,8 +828,9 @@ export function DeleteAccount() {
   const [pending, start] = useTransition();
   const confirm = () =>
     start(async () => {
-      const result = await deleteAccount(locale);
-      if (result && !result.ok) setError(te(result.error));
+      const result = await attempt(deleteAccount);
+      if (result.ok) startAfresh(locale);
+      else setError(te(result.error));
     });
 
   return (

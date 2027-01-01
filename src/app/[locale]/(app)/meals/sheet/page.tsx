@@ -40,10 +40,14 @@ async function SheetContent({
   const session = await requireMember(locale);
   const { member } = session;
   const requested = (await searchParams).month;
-  const { months, month, cutoffs, today, report } = await loadReport(
-    session,
-    typeof requested === "string" ? requested : undefined,
-  );
+  const [{ months, month, cutoffs, today, report }, requests] =
+    await Promise.all([
+      loadReport(
+        session,
+        typeof requested === "string" ? requested : undefined,
+      ),
+      member.isManager ? pendingMealRequests(session, member.messId) : [],
+    ]);
   const t = await getTranslations("mealsPage");
   const tt = await getTranslations("tabs");
 
@@ -57,7 +61,7 @@ async function SheetContent({
       />
       {member.isManager && (
         <MealRequests
-          requests={await pendingMealRequests(session, member.messId)}
+          requests={requests}
           names={Object.fromEntries(report.members.map((m) => [m.id, m.name]))}
           isManager
         />

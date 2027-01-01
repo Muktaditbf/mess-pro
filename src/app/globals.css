@@ -14,6 +14,36 @@
   unicode-range: U+09E6-09EF;
 }
 
+/* Hind Siliguri's taka sign alone (3 KB each): English pages show it everywhere, and the full Bangla files are 40 KB. */
+@font-face {
+  font-family: "Taka sign";
+  src: url("/fonts/taka-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+09F3;
+}
+@font-face {
+  font-family: "Taka sign";
+  src: url("/fonts/taka-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+09F3;
+}
+@font-face {
+  font-family: "Taka sign";
+  src: url("/fonts/taka-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+09F3;
+}
+@font-face {
+  font-family: "Taka sign";
+  src: url("/fonts/taka-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+09F3;
+}
+
 /* Tokens: design-system/mess-pro/MASTER.md. Components use these names, never raw colors.
    Look: "Aurora" glass. Soft colour behind frosted panels, one accent chosen by each person
    (data-accent on <html>: green, blue, orange, mint). */
@@ -199,8 +229,8 @@
   --color-ring: var(--ring);
 
   --font-sans:
-    var(--font-inter), "Bangla digits", var(--font-hind), ui-sans-serif,
-    system-ui, sans-serif;
+    var(--font-inter), "Bangla digits", "Taka sign", var(--font-hind),
+    ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
 
   --radius-sm: calc(var(--radius) * 0.6);
@@ -304,6 +334,18 @@ body::before {
     display: none;
   }
 }
+/* Weak phones and PCs (data-lite, set in layout.tsx): blur is redrawn on every scrolled frame, so panels are solid. */
+:root[data-lite] :is(*, ::before, ::after) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-lite]
+  :is(.glass, .dock, [data-slot="drawer-popup"], [data-slot="dialog-content"]) {
+  background: var(--surface);
+}
+:root[data-lite] .topbar {
+  background: var(--paper);
+}
 /* Bangla letters join into clusters: never space them out. */
 :lang(bn) * {
   letter-spacing: 0 !important;
@@ -311,7 +353,7 @@ body::before {
 
 /* ---------------------------------------------------------------- movement (2026-12-27)
    One set of speeds: a press 180 ms, menus 300 in / 200 out, things that move or fold 380, sheets 520 in / 360 out,
-   a page 280. Only transform and opacity move, except where noted. */
+   a page 150. Only transform and opacity move, except where noted. */
 :root {
   --t-press: 180ms;
   --t-menu: 300ms;
@@ -677,7 +719,7 @@ html:lang(en) :is(h1, h2) {
   }
 }
 main > * {
-  animation: page-in 280ms ease;
+  animation: page-in 150ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

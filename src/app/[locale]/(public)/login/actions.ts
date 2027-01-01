@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect as externalRedirect } from "next/navigation";
 import { z } from "zod";
+import { ok, type ActionResult } from "@/lib/errors";
 import { redirect } from "@/i18n/navigation";
 import { safeNextPath } from "@/lib/safe-next";
 import { afterSignIn } from "@/lib/auth";
@@ -89,10 +90,11 @@ export async function signInWithGoogle(form: FormData) {
   externalRedirect(data.url); // Google's URL, so not the locale-aware redirect
 }
 
-export async function signOut(form: FormData) {
+/** The caller then loads the front page afresh (startAfresh): pages of this person stay in the tab until it does. */
+export async function signOut(): Promise<ActionResult> {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect({ href: "/", locale: String(form.get("locale") ?? "bn") });
+  return ok();
 }
 
 /**

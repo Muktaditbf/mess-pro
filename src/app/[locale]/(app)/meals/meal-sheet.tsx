@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MealTile } from "@/components/meal-tile";
 import {
   Drawer,
@@ -49,9 +49,13 @@ export function MealSheet(serverProps: SheetProps) {
   const t = useTranslations("mealsPage");
   // A manager's taps change cells and totals at once; members' taps are requests, so their totals wait.
   const [edits, setEdits] = useState<MealEdits>({});
-  const props = serverProps.isManager
-    ? { ...serverProps, ...withEdits(serverProps, edits) }
-    : serverProps;
+  const props = useMemo(
+    () =>
+      serverProps.isManager
+        ? { ...serverProps, ...withEdits(serverProps, edits) }
+        : serverProps,
+    [serverProps, edits],
+  );
   const onEdit = (
     memberId: string,
     date: string,
@@ -73,15 +77,18 @@ export function MealSheet(serverProps: SheetProps) {
   } | null>(null);
   const now = useNow(props.now);
 
-  const canEdit = (memberId: string, date: string) => {
-    if (!props.isOpen || !props.grid[memberId]?.[date]) return false;
-    if (props.isManager) return true;
-    if (memberId !== props.myMemberId) return false;
-    return (
-      !isLocked(date, "breakfast", props.cutoffs, now) ||
-      !isLocked(date, "dinner", props.cutoffs, now)
-    );
-  };
+  const canEdit = useCallback(
+    (memberId: string, date: string) => {
+      if (!props.isOpen || !props.grid[memberId]?.[date]) return false;
+      if (props.isManager) return true;
+      if (memberId !== props.myMemberId) return false;
+      return (
+        !isLocked(date, "breakfast", props.cutoffs, now) ||
+        !isLocked(date, "dinner", props.cutoffs, now)
+      );
+    },
+    [props, now],
+  );
 
   return (
     <section aria-labelledby="sheet-heading" className="flex flex-col gap-4">
@@ -279,7 +286,8 @@ function cellLabel(
   });
 }
 
-function Grid({
+// memo: opening a cell must not redraw the other 200.
+const Grid = memo(function Grid({
   days,
   members,
   grid,
@@ -292,12 +300,11 @@ function Grid({
 }: ViewProps & { mode: "totals" | "sheet" }) {
   const t = useTranslations("mealsPage");
   const locale = useLocale();
-  const dayName = (d: string) =>
-    new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
-      day: "numeric",
-      weekday: "short",
-      timeZone: "UTC",
-    }).format(new Date(`${d}T00:00:00Z`));
+  const dayFormat = new Intl.DateTimeFormat(
+    locale === "bn" ? "bn-BD" : "en-GB",
+    { day: "numeric", weekday: "short", timeZone: "UTC" },
+  );
+  const dayName = (d: string) => dayFormat.format(new Date(`${d}T00:00:00Z`));
 
   // Open with today's row in view instead of the 1st of the month.
   const scroller = useRef<HTMLDivElement>(null);
@@ -424,7 +431,7 @@ function Grid({
       </table>
     </div>
   );
-}
+});
 
 function PersonView({
   days,

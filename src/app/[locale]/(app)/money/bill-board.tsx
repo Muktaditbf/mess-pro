@@ -2,7 +2,7 @@
 
 import { Check, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   decideBillPayment,
@@ -31,8 +31,8 @@ type Person = { id: string; name: string };
  */
 export function BillBoard({
   bills,
-  board,
-  due,
+  board: savedBoard,
+  due: savedDue,
   payments,
   people,
   names,
@@ -57,6 +57,35 @@ export function BillBoard({
     null,
   );
   const [pending, start] = useTransition();
+  // A payment shows at once; if it's refused, React puts the saved numbers back.
+  const [{ board, due }, show] = useOptimistic(
+    { board: savedBoard, due: savedDue },
+    (
+      now,
+      c: { bill: number; memberId: string; paid: number; waiting: number },
+    ) => {
+      const cell = now.board[c.bill]?.[c.memberId];
+      if (!cell) return now;
+      return {
+        board: now.board.map((row, i) =>
+          i === c.bill
+            ? {
+                ...now.board[c.bill],
+                [c.memberId]: {
+                  ...cell,
+                  paid: cell.paid + c.paid,
+                  pending: cell.pending + c.waiting,
+                },
+              }
+            : row,
+        ),
+        due: {
+          ...now.due,
+          [c.memberId]: Math.max(0, (now.due[c.memberId] ?? 0) - c.paid),
+        },
+      };
+    },
+  );
   if (bills.length === 0) return null;
 
   // Everyone with a share or a payment, in the mess's order (left members too, if they owe).
@@ -68,14 +97,22 @@ export function BillBoard({
   ].filter((p) => board.some((row) => row[p.id]));
   const totalDue = Object.values(due).reduce((a, b) => a + b, 0);
 
-  const run = (call: () => Promise<ActionResult>, success: string) =>
+  /** `paid` and `waiting`: what the open cell gains. */
+  const run = (
+    call: () => Promise<ActionResult>,
+    success: string,
+    paid: number,
+    waiting: number,
+  ) => {
+    const cell = open!;
+    setOpen(null);
     start(async () => {
+      show({ ...cell, paid, waiting });
       const result = await attempt(call);
-      if (result.ok) {
-        toast.success(success);
-        setOpen(null);
-      } else toast.error(te(result.error));
+      if (result.ok) toast.success(success);
+      else toast.error(te(result.error));
     });
+  };
 
   const selected = open && {
     bill: bills[open.bill],
@@ -263,6 +300,8 @@ export function BillBoard({
                               run(
                                 () => decideBillPayment(pay.id, true),
                                 t("confirmed"),
+                                pay.amount,
+                                -pay.amount,
                               )
                             }
                           >
@@ -275,6 +314,8 @@ export function BillBoard({
                               run(
                                 () => decideBillPayment(pay.id, false),
                                 t("rejected"),
+                                0,
+                                -pay.amount,
                               )
                             }
                           >
@@ -319,6 +360,8 @@ export function BillBoard({
                         owed,
                       ),
                     t("markedPaid"),
+                    owed,
+                    0,
                   )
                 }
               >
@@ -340,6 +383,8 @@ export function BillBoard({
                           owed,
                         ),
                       t("claimed"),
+                      0,
+                      owed,
                     )
                   }
                 >

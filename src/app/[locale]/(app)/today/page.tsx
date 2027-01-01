@@ -24,6 +24,7 @@ import { initials, requireMember } from "@/lib/auth";
 import {
   balanceTone,
   balanceWord,
+  dhakaToday,
   formatCount,
   formatLongDate,
   formatMonth,
@@ -60,39 +61,58 @@ export default async function TodayPage({
 async function TodayContent({ locale }: { locale: string }) {
   const session = await requireMember(locale);
   const { supabase, member } = session;
-  const { report, cutoffs, today, months } = await loadReport(session);
   const t = await getTranslations("today");
 
   const now = new Date();
+  const today = dhakaToday();
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  const [{ data: myRows }, { data: duty }, { data: messRow }] =
-    await Promise.all([
-      supabase
-        .from("meals")
-        .select(
-          "date, breakfast, dinner, guest_breakfast, guest_dinner, breakfast_set, dinner_set",
-        )
-        .eq("member_id", member.id)
-        .in("date", week)
-        .throwOnError(),
-      supabase
-        .from("bazar_duty")
-        .select("date, member_id")
-        .eq("mess_id", member.messId)
-        .gte("date", today)
-        .order("date")
-        .limit(2)
-        .throwOnError(),
-      supabase
-        .from("messes")
-        .select("whatsapp_link")
-        .eq("id", member.messId)
-        .single()
-        .throwOnError(),
-    ]);
+  // Everything at once: each wait for the database is felt on every visit.
+  const [
+    { report, cutoffs, months },
+    waitingMeals,
+    { data: edits },
+    { data: myRows },
+    { data: duty },
+    { data: messRow },
+  ] = await Promise.all([
+    loadReport(session),
+    pendingMealRequests(session, member.messId),
+    // Managers: changes made by hand in the Google Sheet.
+    member.isManager
+      ? supabase
+          .from("sheet_sync_state")
+          .select("edits_draft_id")
+          .eq("mess_id", member.messId)
+          .not("edits_draft_id", "is", null)
+          .limit(1)
+          .maybeSingle()
+      : { data: null },
+    supabase
+      .from("meals")
+      .select(
+        "date, breakfast, dinner, guest_breakfast, guest_dinner, breakfast_set, dinner_set",
+      )
+      .eq("member_id", member.id)
+      .in("date", week)
+      .throwOnError(),
+    supabase
+      .from("bazar_duty")
+      .select("date, member_id")
+      .eq("mess_id", member.messId)
+      .gte("date", today)
+      .order("date")
+      .limit(2)
+      .throwOnError(),
+    supabase
+      .from("messes")
+      .select("whatsapp_link")
+      .eq("id", member.messId)
+      .single()
+      .throwOnError(),
+  ]);
   const rowFor = (date: string) => myRows?.find((r) => r.date === date);
   // Changes waiting for approval: managers see everyone's, members their own.
-  const requests = (await pendingMealRequests(session, member.messId)).filter(
+  const requests = waitingMeals.filter(
     (r) => member.isManager || r.memberId === member.id,
   );
   const askedFor = (date: string, meal: "breakfast" | "dinner") => {
@@ -140,15 +160,6 @@ async function TodayContent({ locale }: { locale: string }) {
       0,
     );
   // What a manager should look at: waiting entries, a finished month not closed yet, sheet edits, bills to collect.
-  const { data: edits } = member.isManager
-    ? await supabase
-        .from("sheet_sync_state")
-        .select("edits_draft_id")
-        .eq("mess_id", member.messId)
-        .not("edits_draft_id", "is", null)
-        .limit(1)
-        .maybeSingle()
-    : { data: null };
   const unclosed = months.filter(
     (m) => m.status === "open" && monthKey(m) < today.slice(0, 7),
   );

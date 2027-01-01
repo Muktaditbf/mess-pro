@@ -13,9 +13,11 @@ export type Attention = {
   entriesHref: string;
   /** People asking to join (managers only). */
   joins: number;
+  /** When anything in the mess last changed: a new value means the pages the browser kept are out of date. */
+  changedAt: string | null;
 };
 
-/** What the bell counts. Cheap (four counts), read again on every page change. */
+/** What the bell counts. Cheap (five small reads), read again on every page change. */
 export async function attention(): Promise<Attention | null> {
   const session = await getSession();
   const member = session?.member;
@@ -51,7 +53,7 @@ export async function attention(): Promise<Attention | null> {
     bazar = bazar.eq("created_by", session.userId);
     deposits = deposits.eq("member_id", member.id);
   }
-  const [m, b, d, j] = await Promise.all([
+  const [m, b, d, j, last] = await Promise.all([
     count(meals),
     bazar,
     deposits,
@@ -64,6 +66,12 @@ export async function attention(): Promise<Attention | null> {
             .eq("mess_id", member.messId)
             .eq("status", "pending"),
         ),
+    db
+      .from("audit_log")
+      .select("created_at")
+      .eq("mess_id", member.messId)
+      .order("created_at", { ascending: false })
+      .limit(1),
   ]);
   const firstBazar = b.data?.[0]?.date;
   const firstDeposit = d.data?.[0]?.date;
@@ -82,6 +90,7 @@ export async function attention(): Promise<Attention | null> {
     entries: (b.count ?? 0) + (d.count ?? 0),
     entriesHref: `${page[0]}${month ? `?month=${month}` : ""}#${page[1]}`,
     joins: j,
+    changedAt: last.data?.[0]?.created_at ?? null,
   };
 }
 

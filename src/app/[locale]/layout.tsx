@@ -23,14 +23,15 @@ const english = Inter({
   display: "swap",
 });
 const bangla = Hind_Siliguri({
-  subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-hind",
   display: "swap",
+  preload: false, // 200 KB before the first paint; the browser fetches just the weights a page shows
 });
 
-// Sets the person's theme (Pearl Azure), or Aurora's accent colour, before the first paint, so there is no flash of the default.
-const accentScript = `try{var d=document.documentElement,t=localStorage.getItem("mp-theme"),a=localStorage.getItem("mp-accent");if(t==="pearl")d.dataset.theme=t;else if(a&&/^(green|blue|orange|mint)$/.test(a))d.dataset.accent=a}catch(e){}`;
+// Sets the person's theme (Pearl Azure), or Aurora's accent colour, before the first paint, so there is no flash of the
+// default. Weak devices (4 GB of memory or 4 processor cores, or less) get data-lite: no blur (globals.css).
+const accentScript = `try{var d=document.documentElement,n=navigator;if(n.deviceMemory<=4||n.hardwareConcurrency<=4)d.dataset.lite="";var t=localStorage.getItem("mp-theme"),a=localStorage.getItem("mp-accent");if(t==="pearl")d.dataset.theme=t;else if(a&&/^(green|blue|orange|mint)$/.test(a))d.dataset.accent=a}catch(e){}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

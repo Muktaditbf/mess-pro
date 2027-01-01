@@ -2,10 +2,10 @@
 
 import { Bell, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Attention } from "@/actions/attention";
 import { useMenu } from "@/components/use-menu";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { SAVED } from "@/lib/errors";
 import { formatCount } from "@/lib/format";
 
@@ -13,9 +13,13 @@ import { formatCount } from "@/lib/format";
 const showPart = (url: string) =>
   document.getElementById(url.split("#")[1] ?? "")?.scrollIntoView();
 
+// What the kept pages are based on (see Attention.changedAt). Outside the component: every page has its own bell.
+let seen: string | null | undefined;
+
 /**
  * The bell: how many things wait for you (approvals for managers, your own waiting changes for members), with a
- * short list that links to where they're handled. Read again when the page changes, something is saved, or it opens.
+ * short list that links to where they're handled. Read again when the page changes, something is saved, it opens, or
+ * the app comes back to the front. If someone else changed something since, the page is refreshed too.
  */
 export function NotificationsBell() {
   const t = useTranslations("chrome");
@@ -23,12 +27,25 @@ export function NotificationsBell() {
   const pathname = usePathname();
   const [data, setData] = useState<Attention | null>(null);
   const [turn, setTurn] = useState(0);
+  const ownSave = useRef(false); // our own save has already refreshed the page
+  const router = useRouter();
   const { open, setOpen, box } = useMenu();
 
   useEffect(() => {
     const again = () => setTurn((n) => n + 1);
-    window.addEventListener(SAVED, again);
-    return () => window.removeEventListener(SAVED, again);
+    const saved = () => {
+      ownSave.current = true;
+      again();
+    };
+    const back = () => {
+      if (document.visibilityState === "visible") again();
+    };
+    window.addEventListener(SAVED, saved);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.removeEventListener(SAVED, saved);
+      document.removeEventListener("visibilitychange", back);
+    };
   }, []);
 
   // The bell arrives together with the page's content, which Next.js doesn't wait for when it looks for the #part.
@@ -40,12 +57,20 @@ export function NotificationsBell() {
     let live = true;
     fetch("/api/attention")
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((a: Attention | null) => live && setData(a))
+      .then((a: Attention | null) => {
+        if (!live) return;
+        setData(a);
+        if (!a) return;
+        const others = seen !== undefined && seen !== a.changedAt;
+        if (others && !ownSave.current) router.refresh();
+        seen = a.changedAt;
+        ownSave.current = false;
+      })
       .catch(() => {}); // the bell is a convenience: a failed count just stays as it was
     return () => {
       live = false;
     };
-  }, [pathname, turn]);
+  }, [pathname, turn, router]);
 
   if (!data) return null;
   const items = (

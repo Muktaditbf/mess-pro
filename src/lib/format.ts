@@ -7,6 +7,27 @@ function intlLocale(locale: string) {
   return locale === "bn" ? "bn-BD" : "en-IN";
 }
 
+// Making a formatter is slow (about 50 times slower than using it) and the meal sheet needs hundreds: keep each one.
+const kept = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+function keep<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
+  key: string,
+  make: () => T,
+) {
+  let format = kept.get(key) as T | undefined;
+  if (!format) kept.set(key, (format = make()));
+  return format;
+}
+const numbers = (locale: string, options?: Intl.NumberFormatOptions) =>
+  keep(
+    `n ${locale} ${JSON.stringify(options)}`,
+    () => new Intl.NumberFormat(locale, options),
+  );
+const dates = (locale: string, options: Intl.DateTimeFormatOptions) =>
+  keep(
+    `d ${locale} ${JSON.stringify(options)}`,
+    () => new Intl.DateTimeFormat(locale, options),
+  );
+
 export function formatTaka(
   poisha: number,
   locale: string,
@@ -14,7 +35,7 @@ export function formatTaka(
 ) {
   const taka = Math.abs(poisha) / 100;
   const decimals = Number.isInteger(taka) ? 0 : 2;
-  const number = new Intl.NumberFormat(intlLocale(locale), {
+  const number = numbers(intlLocale(locale), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(taka);
@@ -23,20 +44,20 @@ export function formatTaka(
 }
 
 export function formatCount(n: number, locale: string) {
-  return new Intl.NumberFormat(intlLocale(locale)).format(n);
+  return numbers(intlLocale(locale)).format(n);
 }
 
 // "22:00" → "10:00 pm" / "রাত্রি ১০:০০" (Bangla puts the time of day first, in words)
 export function formatTime(hhmm: string, locale: string) {
   const date = new Date(`2026-01-01T${hhmm}:00+06:00`);
   if (locale !== "bn") {
-    return new Intl.DateTimeFormat("en-IN", {
+    return dates("en-IN", {
       hour: "numeric",
       minute: "2-digit",
       timeZone: TIME_ZONE,
     }).format(date);
   }
-  const parts = new Intl.DateTimeFormat("bn-BD", {
+  const parts = dates("bn-BD", {
     hour: "numeric",
     minute: "2-digit",
     dayPeriod: "short",
@@ -55,7 +76,7 @@ export function formatTime(hhmm: string, locale: string) {
 
 // "2026-11-21" → "Saturday, 21 November"
 export function formatLongDate(isoDate: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+  return dates(locale === "bn" ? "bn-BD" : "en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -65,7 +86,7 @@ export function formatLongDate(isoDate: string, locale: string) {
 
 // "2026-11-23" → "Mon 23 Nov"
 export function formatShortDate(isoDate: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+  return dates(locale === "bn" ? "bn-BD" : "en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -75,7 +96,7 @@ export function formatShortDate(isoDate: string, locale: string) {
 
 // "2026-11-23" → "23 Nov 2026"
 export function formatDate(isoDate: string, locale: string) {
-  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+  return dates(locale === "bn" ? "bn-BD" : "en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -85,9 +106,7 @@ export function formatDate(isoDate: string, locale: string) {
 
 /** Today in Asia/Dhaka as "YYYY-MM-DD". */
 export function dhakaToday() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(
-    new Date(),
-  );
+  return dates("en-CA", { timeZone: TIME_ZONE }).format(new Date());
 }
 
 /** Text color for a balance: green when the mess owes them, red when they owe. Always shown with a word too. */
@@ -106,7 +125,7 @@ export function balanceWord(poisha: number) {
 
 // (2026, 11) → "November 2026" / "নভেম্বর ২০২৬"
 export function formatMonth(year: number, month: number, locale: string) {
-  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+  return dates(locale === "bn" ? "bn-BD" : "en-GB", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -122,7 +141,7 @@ export function formatWhen(iso: string, locale: string, now = new Date()) {
   });
   if (minutes < 60) return rtf.format(-Math.max(0, minutes), "minute");
   if (minutes < 24 * 60) return rtf.format(-Math.round(minutes / 60), "hour");
-  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+  return dates(locale === "bn" ? "bn-BD" : "en-GB", {
     day: "numeric",
     month: "short",
     hour: "numeric",

@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Pages already visited open at once. Every save clears them, and the bell refreshes when someone else changed
+  // something (notifications-bell.tsx), so they don't show old numbers.
+  experimental: { staleTimes: { dynamic: 300 } },
   turbopack: {
     rules: {
       "*.css": {

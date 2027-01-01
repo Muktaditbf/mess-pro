@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { fail, ok, type ActionResult } from "@/lib/errors";
@@ -14,7 +13,7 @@ import { leaveMess } from "./months";
  * The mess keeps the person's past meals and payments under their name so its numbers still add up;
  * the login, email and profile are removed.
  */
-export async function deleteAccount(locale: string): Promise<ActionResult> {
+export async function deleteAccount(): Promise<ActionResult> {
   const session = await getSession();
   if (!session) return fail("not_signed_in");
   if (session.member) {
@@ -35,7 +34,7 @@ export async function deleteAccount(locale: string): Promise<ActionResult> {
     return fail("unexpected");
   }
   await session.supabase.auth.signOut();
-  redirect(`/${locale === "en" ? "en" : "bn"}`);
+  return ok();
 }
 
 /** Super admin (SUPER_ADMIN_EMAILS): disable or enable a whole mess. */
