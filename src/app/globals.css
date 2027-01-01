@@ -628,6 +628,11 @@ html:lang(en) :is(h1, h2) {
   }
 }
 
+/* A link to a part of the page stops below the bar at the top. */
+:where([id]) {
+  scroll-margin-top: 80px;
+}
+
 /* Phones: the page's name in a frosted bar once its big title has scrolled away. No script: it follows the scroll
    where the browser can do that, and simply isn't there where it can't. */
 .topbar {

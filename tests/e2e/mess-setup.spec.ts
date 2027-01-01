@@ -41,7 +41,7 @@ test("create a mess, invite someone, approve them", async ({ browser }) => {
   await managerPage
     .getByRole("link", { name: /1 People asking to join/ })
     .click();
-  await expect(managerPage).toHaveURL(/\/en\/mess$/);
+  await expect(managerPage).toHaveURL(/\/en\/mess#/);
 
   // The manager approves.
   await managerPage.getByRole("button", { name: "Approve" }).click();

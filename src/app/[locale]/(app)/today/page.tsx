@@ -163,7 +163,7 @@ async function TodayContent({ locale }: { locale: string }) {
         ...(report.pendingCount > 0
           ? [
               {
-                href: "/money",
+                href: "/money#approvals-heading",
                 text: t("approvals", { count: report.pendingCount }),
                 count: report.pendingCount,
               },

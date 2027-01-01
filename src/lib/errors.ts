@@ -26,6 +26,9 @@ const KNOWN = new Set([
   "undo_expired",
 ]);
 
+/** Sent to the window after every action. */
+export const SAVED = "mess:saved";
+
 /** `pending`: a member's change was sent for approval instead of being applied. */
 export type ActionResult =
   | { ok: true; pending?: boolean; review?: string }
@@ -58,6 +61,9 @@ export async function attempt(
     console.error(error);
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
     return fail(offline ? "network" : "unexpected");
+  } finally {
+    // The bell counts again: this may have answered something it was waiting for.
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(SAVED));
   }
 }
 

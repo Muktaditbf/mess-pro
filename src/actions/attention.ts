@@ -9,6 +9,8 @@ export type Attention = {
   meals: number;
   /** Bazar and deposits waiting (linked own-money deposits follow their bazar, so they aren't counted twice). */
   entries: number;
+  /** Where the oldest of those entries can be handled: it may wait in an earlier month than the one that's running. */
+  entriesHref: string;
   /** People asking to join (managers only). */
   joins: number;
 };
@@ -31,15 +33,19 @@ export async function attention(): Promise<Attention | null> {
     .eq("status", "pending");
   let bazar = db
     .from("bazar_entries")
-    .select("id", head)
-    .eq("mess_id", member.messId)
-    .eq("status", "pending");
-  let deposits = db
-    .from("deposits")
-    .select("id", head)
+    .select("date", { count: "exact" })
     .eq("mess_id", member.messId)
     .eq("status", "pending")
-    .is("bazar_entry_id", null);
+    .order("date")
+    .limit(1);
+  let deposits = db
+    .from("deposits")
+    .select("date", { count: "exact" })
+    .eq("mess_id", member.messId)
+    .eq("status", "pending")
+    .is("bazar_entry_id", null)
+    .order("date")
+    .limit(1);
   if (mine) {
     meals = meals.eq("member_id", member.id);
     bazar = bazar.eq("created_by", session.userId);
@@ -47,8 +53,8 @@ export async function attention(): Promise<Attention | null> {
   }
   const [m, b, d, j] = await Promise.all([
     count(meals),
-    count(bazar),
-    count(deposits),
+    bazar,
+    deposits,
     mine
       ? 0
       : count(
@@ -59,7 +65,24 @@ export async function attention(): Promise<Attention | null> {
             .eq("status", "pending"),
         ),
   ]);
-  return { manager: !mine, meals: m, entries: b + d, joins: j };
+  const firstBazar = b.data?.[0]?.date;
+  const firstDeposit = d.data?.[0]?.date;
+  const bazarFirst =
+    !!firstBazar && (!firstDeposit || firstBazar <= firstDeposit);
+  const month = (bazarFirst ? firstBazar : firstDeposit)?.slice(0, 7);
+  // Managers approve both on Money; members change or delete their own in the list it's in.
+  const page = !mine
+    ? ["/money", "approvals-heading"]
+    : bazarFirst
+      ? ["/money/costs", "bazar-heading"]
+      : ["/money/deposits", "deposits-heading"];
+  return {
+    manager: !mine,
+    meals: m,
+    entries: (b.count ?? 0) + (d.count ?? 0),
+    entriesHref: `${page[0]}${month ? `?month=${month}` : ""}#${page[1]}`,
+    joins: j,
+  };
 }
 
 /** A page broke in someone's browser: save it for the owner. Signed-in people only, so nobody can flood it. */
