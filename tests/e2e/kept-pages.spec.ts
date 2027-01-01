@@ -106,3 +106,28 @@ test("the next person on the same phone never sees the last person's pages", asy
     await expect(page.getByText(/First Mess|Anik Roy/)).toHaveCount(0);
   }
 });
+
+test("the app opens straight on Overview, with the other pages already loaded", async ({
+  page,
+}) => {
+  await signUpWithMess(page, "Fast Mess", "Anik Roy");
+  const stops: string[] = [];
+  page.on("response", (r) => {
+    if (r.request().isNavigationRequest() && r.status() === 307)
+      stops.push(r.url());
+  });
+  await page.goto("/"); // what the installed app opens
+  await expect(page).toHaveURL(/\/(en|bn)\/today$/);
+  expect(stops).toHaveLength(1);
+
+  await page.goto("/en/today");
+  await page.waitForLoadState("networkidle");
+  await page.context().setOffline(true); // so only what is already in the browser can show
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Money", exact: true })
+    .click();
+  await expect(
+    page.locator("dl").getByText("Deposits", { exact: true }),
+  ).toBeVisible();
+});

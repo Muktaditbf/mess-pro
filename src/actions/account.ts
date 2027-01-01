@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refreshPages } from "@/lib/changed";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { fail, ok, type ActionResult } from "@/lib/errors";
@@ -50,6 +50,6 @@ export async function setMessDisabled(
     .update({ disabled })
     .eq("id", messId);
   if (error) return fail("unexpected");
-  refresh();
+  refreshPages();
   return ok();
 }

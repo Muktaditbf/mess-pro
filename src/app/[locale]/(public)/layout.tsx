@@ -14,6 +14,8 @@ export default async function PublicLayout({
       <header className="flex items-center justify-between py-4">
         <Link
           href="/"
+          // Leads to Overview once signed in. Loaded early, it would keep saying "you have no mess" after joining one.
+          prefetch={false}
           className="-ml-1 flex h-11 items-center gap-2 rounded-full px-1"
         >
           <LogoMark className="size-7" />

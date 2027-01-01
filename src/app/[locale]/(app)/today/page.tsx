@@ -59,6 +59,7 @@ export default async function TodayPage({
 }
 
 async function TodayContent({ locale }: { locale: string }) {
+  "use cache: private"; // kept only in this person's browser, so links can load it before the tap
   const session = await requireMember(locale);
   const { supabase, member } = session;
   const t = await getTranslations("today");

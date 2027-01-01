@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
+import { refreshPages } from "@/lib/changed";
 import { errorKey, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,6 +29,7 @@ export async function createMess(
     p_address: input.data.address || undefined,
   });
   if (error) return { ok: false, error: errorKey(error) };
+  refreshPages();
   redirect({ href: "/today", locale: input.data.locale });
   return { ok: true };
 }

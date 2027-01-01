@@ -11,9 +11,25 @@ const handleI18n = createMiddleware(routing);
 // "/view": guest view, anyone with a mess's view code may look without an account.
 const PUBLIC_PATHS = new Set(["/", "/login", "/view"]);
 
+/** Supabase's session cookie, whole or in numbered parts. */
+const SESSION_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
+
 export default async function proxy(request: NextRequest) {
   const response = handleI18n(request);
-  if (response.headers.has("location")) return response; // e.g. "/" → "/bn"
+  const location = response.headers.get("location");
+  if (location) {
+    // e.g. "/" → "/bn". The installed app opens "/": someone signed in goes to Overview in this one step, not via
+    // "/bn". Only the cookie's name is looked at here; Overview checks the sign-in itself.
+    if (
+      request.nextUrl.pathname === "/" &&
+      request.cookies.getAll().some((c) => SESSION_COOKIE.test(c.name))
+    ) {
+      const overview = new URL(location, request.url);
+      overview.pathname += "/today";
+      response.headers.set("location", overview.href);
+    }
+    return response;
+  }
 
   // Refresh the Supabase session cookie on every request.
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {

@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refreshPages } from "@/lib/changed";
 import { getSession } from "@/lib/auth";
 import { errorKey, fail, ok, type ActionResult } from "@/lib/errors";
 import { bestTab } from "@/lib/import/best-tab";
@@ -76,6 +76,6 @@ export async function disconnectSheet(): Promise<ActionResult> {
     p_actor: session.userId,
   });
   if (error) return fail(errorKey(error));
-  refresh();
+  refreshPages();
   return ok();
 }

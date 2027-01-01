@@ -54,7 +54,8 @@ test("create a mess, invite someone, approve them", async ({ browser }) => {
       .getByText("Karim Hossain"),
   ).toBeVisible();
 
-  await memberPage.goto("/en/today");
+  // Taps the logo on the welcome page they were left on: it must not remember "no mess yet".
+  await memberPage.getByRole("link", { name: "Mess Pro" }).click();
   await expect(
     memberPage.getByRole("heading", { level: 1, name: "Nirala Mess" }),
   ).toBeVisible();

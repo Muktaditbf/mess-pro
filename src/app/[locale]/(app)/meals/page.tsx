@@ -31,17 +31,25 @@ export default async function MealsPage({
 }
 
 async function MealsContent({ locale }: { locale: string }) {
+  "use cache: private"; // kept only in this person's browser, so links can load it before the tap
   const session = await requireMember(locale);
   const { member, supabase } = session;
   const today = dhakaToday();
   const t = await getTranslations("mealsPage");
-  const { data: me } = await supabase
-    .from("mess_members")
-    .select("default_breakfast, default_dinner")
-    .eq("id", member.id)
-    .single()
-    .throwOnError();
-  const requests = (await pendingMealRequests(session, member.messId)).filter(
+  const [{ data: me }, waiting, { data: people }] = await Promise.all([
+    supabase
+      .from("mess_members")
+      .select("default_breakfast, default_dinner")
+      .eq("id", member.id)
+      .single()
+      .throwOnError(),
+    pendingMealRequests(session, member.messId),
+    supabase
+      .from("mess_members")
+      .select("id, display_name")
+      .eq("mess_id", member.messId),
+  ]);
+  const requests = waiting.filter(
     (r) => member.isManager || r.memberId === member.id,
   );
   const mine = requests.find(
@@ -53,10 +61,6 @@ async function MealsContent({ locale }: { locale: string }) {
         dinner: Boolean(mine.default_dinner),
       }
     : undefined;
-  const { data: people } = await supabase
-    .from("mess_members")
-    .select("id, display_name")
-    .eq("mess_id", member.messId);
 
   return (
     <div className="flex flex-col gap-10">

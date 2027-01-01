@@ -52,10 +52,13 @@ async function StatementContent({
 }) {
   const session = await requireMember(locale);
   const requested = (await searchParams).month;
-  const { months, month, report } = await loadReport(
-    session,
-    typeof requested === "string" ? requested : undefined,
-  );
+  const [{ months, month, report }, { data: all }] = await Promise.all([
+    loadReport(session, typeof requested === "string" ? requested : undefined),
+    session.supabase
+      .from("mess_members")
+      .select("id, display_name")
+      .eq("mess_id", session.member.messId),
+  ]);
   const t = await getTranslations("statement");
   const tm = await getTranslations("moneyPage");
   const tb = await getTranslations("balancesPage");
@@ -70,10 +73,6 @@ async function StatementContent({
   const deposits = report.deposits
     .filter((d) => d.status === "approved")
     .reduce((a, d) => a + (d.type === "deposit" ? d.amount : -d.amount), 0);
-  const { data: all } = await session.supabase
-    .from("mess_members")
-    .select("id, display_name")
-    .eq("mess_id", session.member.messId);
   const names = Object.fromEntries(
     (all ?? []).map((m) => [m.id, m.display_name]),
   );

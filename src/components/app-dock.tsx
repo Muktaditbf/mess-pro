@@ -102,6 +102,7 @@ export function DockList({ pathname = "" }: { pathname?: string }) {
           <li key={key} data-after={(active >= 0 && i > active) || undefined}>
             <Link
               href={href}
+              prefetch // the whole page, data included, so the first visit opens at once too
               aria-label={t(key)}
               data-tip={i === active ? undefined : t(key)}
               aria-current={i === active ? "page" : undefined}

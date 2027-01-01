@@ -31,25 +31,28 @@ export default async function SettingsPage({
 }
 
 async function SettingsContent({ locale }: { locale: string }) {
+  "use cache: private"; // kept only in this person's browser, so links can load it before the tap
   const session = await requireManager(locale);
   const { supabase, member } = session;
-  const categories = await billCategories(session, member.messId);
   const t = await getTranslations("settings");
-  const { data: mess } = await supabase
-    .from("messes")
-    .select(
-      "name, address, breakfast_cutoff, dinner_cutoff, bills_mode, whatsapp_link, sheet_id, sheet_status, sheet_synced_at",
-    )
-    .eq("id", member.messId)
-    .single()
-    .throwOnError();
-  const { data: edits } = await supabase
-    .from("sheet_sync_state")
-    .select("edits_draft_id")
-    .eq("mess_id", member.messId)
-    .not("edits_draft_id", "is", null)
-    .limit(1)
-    .maybeSingle();
+  const [categories, { data: mess }, { data: edits }] = await Promise.all([
+    billCategories(session, member.messId),
+    supabase
+      .from("messes")
+      .select(
+        "name, address, breakfast_cutoff, dinner_cutoff, bills_mode, whatsapp_link, sheet_id, sheet_status, sheet_synced_at",
+      )
+      .eq("id", member.messId)
+      .single()
+      .throwOnError(),
+    supabase
+      .from("sheet_sync_state")
+      .select("edits_draft_id")
+      .eq("mess_id", member.messId)
+      .not("edits_draft_id", "is", null)
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   return (
     <div className="flex flex-col gap-8">

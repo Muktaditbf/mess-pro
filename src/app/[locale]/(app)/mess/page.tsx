@@ -41,6 +41,7 @@ export default async function MessPage({
 }
 
 async function MessContent({ locale }: { locale: string }) {
+  "use cache: private"; // kept only in this person's browser, so links can load it before the tap
   const { supabase, member, email } = await requireMember(locale);
   const t = await getTranslations("messPage");
   const today = dhakaToday();

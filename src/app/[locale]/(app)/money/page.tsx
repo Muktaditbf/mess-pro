@@ -41,6 +41,7 @@ async function MoneyContent({
   locale: string;
   searchParams: PageProps<"/[locale]/money">["searchParams"];
 }) {
+  "use cache: private"; // kept only in this person's browser, so links can load it before the tap
   const session = await requireMember(locale);
   const { member } = session;
   const requested = (await searchParams).month;

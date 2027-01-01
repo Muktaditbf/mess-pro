@@ -41,6 +41,7 @@ async function ActivityContent({
   locale: string;
   searchParams: PageProps<"/[locale]/mess/activity">["searchParams"];
 }) {
+  "use cache: private"; // kept only in this person's browser, so links can load it before the tap
   const session = await requireMember(locale);
   const t = await getTranslations("activityPage");
   const query = await searchParams;
@@ -51,13 +52,6 @@ async function ActivityContent({
   );
   const actor = one(query.person);
   const page = Math.max(0, Number(one(query.page) ?? 0) || 0);
-
-  const { data: people } = await session.supabase
-    .from("mess_members")
-    .select("user_id, display_name")
-    .eq("mess_id", session.member.messId)
-    .not("user_id", "is", null)
-    .order("sort_order");
 
   const href = (patch: Record<string, string | undefined>) => {
     const next = { kind, person: actor, ...patch };
@@ -104,18 +98,7 @@ async function ActivityContent({
         {kind && <input type="hidden" name="kind" value={kind} />}
         <label className="flex flex-col gap-2 text-sm font-medium">
           {t("person")}
-          <select
-            name="person"
-            defaultValue={actor ?? ""}
-            className="h-12 min-w-56 rounded-[14px] border border-line bg-surface px-3 text-[16px]"
-          >
-            <option value="">{t("everyone")}</option>
-            {(people ?? []).map((p) => (
-              <option key={p.user_id} value={p.user_id!}>
-                {p.display_name}
-              </option>
-            ))}
-          </select>
+          <PersonSelect session={session} actor={actor} />
         </label>
         <button
           type="submit"
@@ -150,5 +133,36 @@ async function ActivityContent({
         </Link>
       </div>
     </div>
+  );
+}
+
+/** Its own component, so the names and the list are read at the same time. */
+async function PersonSelect({
+  session,
+  actor,
+}: {
+  session: Awaited<ReturnType<typeof requireMember>>;
+  actor?: string;
+}) {
+  const t = await getTranslations("activityPage");
+  const { data: people } = await session.supabase
+    .from("mess_members")
+    .select("user_id, display_name")
+    .eq("mess_id", session.member.messId)
+    .not("user_id", "is", null)
+    .order("sort_order");
+  return (
+    <select
+      name="person"
+      defaultValue={actor ?? ""}
+      className="h-12 min-w-56 rounded-[14px] border border-line bg-surface px-3 text-[16px]"
+    >
+      <option value="">{t("everyone")}</option>
+      {(people ?? []).map((p) => (
+        <option key={p.user_id} value={p.user_id!}>
+          {p.display_name}
+        </option>
+      ))}
+    </select>
   );
 }
